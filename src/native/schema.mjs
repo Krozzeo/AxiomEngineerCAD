@@ -29,7 +29,7 @@ function geometry(value){check(keys(value,['profile','kernel','spec'])&&value.pr
 export function emptyGraph(){return {primaryDefinitionId:'definition-main',definitions:[{id:'definition-main',name:'Main study',kind:'part',datumRoles:['origin','axis-z','plane-xy']}],parameters:[],features:[],instances:[],drawings:[],sources:[],dependencies:[]};}
 export function validateGraph(g,{documentId,versions=[],depth=0,ancestors=[]}={}){
   check(depth<=4&&keys(g,['primaryDefinitionId','definitions','parameters','features','instances','drawings','sources','dependencies','spatial']),'InvalidNativeGraph','Unsupported graph fields or dependency depth.');
-  validateSpatial(g.spatial);const limits={definitions:16,parameters:64,features:64,instances:64,drawings:8,sources:4,dependencies:8};const ids=new Set();
+  validateSpatial(g.spatial);const limits={definitions:512,parameters:4096,features:1024,instances:1024,drawings:8,sources:4,dependencies:512};const ids=new Set();
   for(const [name,limit]of Object.entries(limits)){boundedArray(g[name],limit);for(const item of g[name]){check(item&&id(item.id)&&!ids.has(item.id),'InvalidNativeGraph','Use globally unique stable entity IDs.');ids.add(item.id);}}
   const defs=new Map(g.definitions.map(d=>[d.id,d])),features=new Map(g.features.map(f=>[f.id,f])),params=new Map(g.parameters.map(p=>[p.id,p])),deps=new Map(g.dependencies.map(d=>[d.id,d]));
   check(defs.has(g.primaryDefinitionId),'LostReference','Missing primary definition.');
@@ -88,4 +88,4 @@ export function validateNative(value){check(value.formatVersion===1&&keys(value,
   check(Buffer.byteLength(JSON.stringify(value,null,2)+'\n')<=2*1024*1024,'ResourceLimit','Native document exceeds 2 MiB.');return value;
 }
 export function upgrade(value){const {provisional,...copy}=structuredClone(value);return syncBindings({...copy,formatVersion:1,native:{graph:emptyGraph(),versions:[],publications:[]}});}
-export function occurrencePaths(graph){const paths=[];const walk=(definitionId,path)=>{for(const i of graph.instances.filter(i=>i.ownerDefinitionId===definitionId)){check(paths.length<256,'ResourceLimit','Expanded occurrences exceed 256.');const next=[...path,i.id];paths.push({instanceId:i.id,definitionId:i.definitionId,dependencyId:i.dependencyId,path:next});if(!i.dependencyId)walk(i.definitionId,next);}};walk(graph.primaryDefinitionId,[graph.primaryDefinitionId]);return paths;}
+export function occurrencePaths(graph){const paths=[];const walk=(definitionId,path)=>{for(const i of graph.instances.filter(i=>i.ownerDefinitionId===definitionId)){check(paths.length<4096,'ResourceLimit','Expanded occurrences exceed 4096.');const next=[...path,i.id];paths.push({instanceId:i.id,definitionId:i.definitionId,dependencyId:i.dependencyId,path:next});if(!i.dependencyId)walk(i.definitionId,next);}};walk(graph.primaryDefinitionId,[graph.primaryDefinitionId]);return paths;}

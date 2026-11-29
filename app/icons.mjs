@@ -41,3 +41,5 @@ export function icon(name){
 Object.assign(paths,{hand:'M6 12V6a2 2 0 0 1 4 0v5-8a2 2 0 0 1 4 0v8-6a2 2 0 0 1 4 0v7-3a2 2 0 0 1 4 0v6l-4 7H9l-6-8a2 2 0 0 1 3-2z',assembly:'M2 6l5-3 5 3-5 3zM2 6v6l5 3 5-3V6M12 13l5-3 5 3-5 3zM12 13v6l5 3 5-3v-6',between:'M3 3v18M21 3v18M12 3v18M4 12h16m-3-3 3 3-3 3m-10-6-3 3 3 3'});
 
 Object.assign(paths,{reverse:'M3 7h16m-4-4 4 4-4 4M21 17H5m4-4-4 4 4 4'});
+
+Object.assign(paths,{'measure-min':'M3 4v16M21 4v16M3 12h18m-4-4 4 4-4 4M7 8l-4 4 4 4','measure-max':'M7 4v16M17 4v16M2 12h20M3 9l-3 3 3 3m18-6 3 3-3 3','measure-center':'M8 12a4 4 0 1 0-8 0 4 4 0 0 0 8 0m16 0a4 4 0 1 0-8 0 4 4 0 0 0 8 0M4 12h16M4 9v6m16-6v6','measure-angle':'M3 20h18M3 20 17 3M11 20a8 8 0 0 0-3-6'});

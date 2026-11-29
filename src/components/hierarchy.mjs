@@ -7,7 +7,7 @@ export function componentTree(value){
  validate(value);check(value.formatVersion===1,'IncompatibleVersion','Use a native document for components.');
  let count=0;
  const walk=(graph,documentId,definitionId,path,placement,instanceId=null,snapshot=null,dependencyId=null,instanceOwnerDocumentId=null)=>{
-  check(++count<=257,'ResourceLimit','Expanded component hierarchy exceeds its native profile.');
+  check(++count<=4097,'ResourceLimit','Expanded component hierarchy exceeds its native profile.');
   const definition=graph.definitions.find(d=>d.id===definitionId);
   check(definition,'LostReference','Component definition is missing from its effective snapshot.');
   return {definitionId,sourceDocumentId:documentId,...(snapshot?{sourceSnapshot:snapshot}:{}),...(dependencyId?{dependencyId}:{}),name:definitionId===graph.primaryDefinitionId?(snapshot?.metadata.name??(documentId===value.documentId?value.metadata.name:definition.name)):definition.name,kind:definition.kind,path,placement,instanceId,instanceOwnerDocumentId,

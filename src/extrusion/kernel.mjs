@@ -144,14 +144,27 @@ export function sameReferenceGeometry(a,b){
  return a.kind===b.kind&&['origin','normal','direction','u','v','point','a','b'].every(key=>!a[key]||a[key]?.length===3&&b[key]?.length===3&&a[key].every((n,i)=>Math.abs(n-b[key][i])<1e-6))&&['radius','halfAngle'].every(key=>a[key]===undefined||Math.abs(a[key]-b[key])<1e-7);
 }
 
+function selectedNativeFace(result,target){const {shape,caps}=result;
+  let face=caps[target.role]?.element;
+  const nativeReferences=exactReferenceGeometry(shape);
+  if(!face)face=shape.faces.find(face=>{if(face.geomType!=='PLANE')return surfaceReference(face,cad.measureArea(face),exactReferenceGeometry(shape).faceEdgeRoles[face.hashCode])?.role===target.role;const physical=cad.measureShapeSurfaceProperties(face);try{return planarSupport(face,physical.centerOfMass,cad.measureArea(face))?.role===target.role;}finally{physical.delete();}});
+ return face;
+}
+export function measurementSelection(result,target){
+ const geometry=referenceOnShape(result,target),{shape}=result;
+ if(target.kind==='face')return {shape:selectedNativeFace(result,target),geometry};
+ const refs=exactReferenceGeometry(shape,{native:true}),item=target.kind==='vertex'?refs.exactVertices.find(v=>v.role===target.role):refs.edges.find(e=>e.role===target.role);
+ check(item&&!item.displayHidden,'LostReference','The selected measurement reference is missing.');
+ if(target.kind==='vertex')return {shape:cad.makeVertex(item.pointMm),geometry,owned:true};
+ const edges=refs.nativeEdges.get(item.role);check(edges?.length,'LostReference','No native edge resolves this reference.');
+ return {shape:edges.length===1?edges[0]:cad.makeCompound(edges),geometry,owned:edges.length>1};
+}
 function referenceOnShape(result,target,graph){
  const {shape,caps,feature}=result;
  if(target.kind==='body'||target.kind==='feature'){const bodies=exactBodies(shape).filter(b=>b.role===target.role);check(target.role==='solid'||target.kind==='feature'||bodies.length===1,'LostReference','The selected body is missing or ambiguous.');return {kind:'body',shape:target.role==='solid'||target.kind==='feature'?shape:bodies[0].solid};}
  if(target.kind==='face'){
-  let face=caps[target.role]?.element;
-  const nativeReferences=exactReferenceGeometry(shape);
-  if(!face)face=shape.faces.find(face=>{if(face.geomType!=='PLANE')return surfaceReference(face,cad.measureArea(face),nativeReferences.faceEdgeRoles[face.hashCode])?.role===target.role;const physical=cad.measureShapeSurfaceProperties(face);try{return planarSupport(face,physical.centerOfMass,cad.measureArea(face))?.role===target.role;}finally{physical.delete();}});
-  check(face,'LostReference','The selected exact face no longer resolves.');if(face.geomType!=='PLANE')return surfaceReference(face,cad.measureArea(face),nativeReferences.faceEdgeRoles[face.hashCode]).geometry;
+  const face=selectedNativeFace(result,target);
+  check(face,'LostReference','The selected exact face no longer resolves.');if(face.geomType!=='PLANE')return surfaceReference(face,cad.measureArea(face),exactReferenceGeometry(shape).faceEdgeRoles[face.hashCode]).geometry;
   const physical=cad.measureShapeSurfaceProperties(face);let origin;try{origin=physical.centerOfMass;}finally{physical.delete();}const normal=face.normalAt().toTuple();
   const right=Math.abs(normal[0])<.9?[1,0,0]:[0,1,0],u=unit(right.map((n,i)=>n-normal[i]*dot(right,normal)));
   return {kind:'plane',origin,normal,u,v:cross(normal,u)};

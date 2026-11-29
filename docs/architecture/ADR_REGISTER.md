@@ -72,3 +72,5 @@ References: [Master §21](../../MASTER_DESIGN.md#21-risks-experiments-and-archit
 - [ADR032 — Grouped motion and published components](ADR-032-MOTION-SESSIONS-PUBLISHED-COMPONENTS.md): E4.M4 staged poses, GPU transforms and immutable Latest/Pinned updates.
 
 - [ADR033 — Main series and assembly analysis](ADR-033-SIMPLE-VERSIONS-ASSEMBLY-ANALYSIS.md): owner-approved Main save points, deletion successors, explicit relation decisions and exact physical analysis.
+
+- [ADR034 — Exact measurement and assembly scale](ADR-034-ASSEMBLY-MEASURE-AND-SCALE.md): E4.M6 native witnesses, created-plane support, measured caches/islands and GPU presentation.

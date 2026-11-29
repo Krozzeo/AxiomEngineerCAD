@@ -8,7 +8,7 @@ const vector=(v,n,bound)=>Array.isArray(v)&&v.length===n&&v.every(x=>Number.isFi
 const keys=(v,allowed)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).every(k=>allowed.includes(k));
 export function assemblyRecipe(input){
   check(keys(input,['profile','unit','bodies','mates'])&&[PROFILE,'E4.M2-spatial/1','E4.M3-spatial/1','E4.M4-spatial/1','E4.M5-spatial/1'].includes(input.profile)&&input.unit==='mm','InvalidInput','Choose the versioned mm datum experiment.');
-  check(Array.isArray(input.bodies)&&input.bodies.length>=(input.profile!==PROFILE?1:2)&&input.bodies.length<=(input.profile!==PROFILE?33:4)&&Array.isArray(input.mates)&&input.mates.length<=(input.profile!==PROFILE?128:16),'ResourceLimit','Use 2–4 bodies and at most 16 mates.');
+  check(Array.isArray(input.bodies)&&input.bodies.length>=(input.profile!==PROFILE?1:2)&&input.bodies.length<=(input.profile!==PROFILE?1025:4)&&Array.isArray(input.mates)&&input.mates.length<=(input.profile!==PROFILE?4096:16),'ResourceLimit','Use 2–4 bodies and at most 16 mates.');
   const modern=input.profile!==PROFILE;const bodies=new Map();
   for(const b of input.bodies){
     check(keys(b,['id','definitionId','grounded','pose','datums'])&&id(b.id)&&id(b.definitionId)&&!bodies.has(b.id)&&typeof b.grounded==='boolean','InvalidInput','Use unique rigid-body IDs and explicit grounding.');

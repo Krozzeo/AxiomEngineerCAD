@@ -17,10 +17,10 @@ export class VersionBindings{
    return {index,node,version:snapshot.version,deleted:selection!=='Latest'&&selection!==node.id};
  }
  async rows(doc){
-   const result=[],nodes=[],visit=n=>{nodes.push(n);n.children.forEach(visit);};visit(componentTree(doc.value));
+   const sources=new Map(),readSource=d=>{const key=d.documentId+'|'+d.locator;if(!sources.has(key))sources.set(key,(async()=>{const source=await this.source(d);return {source,index:await series(source).read()};})());return sources.get(key);};const result=[],nodes=[],visit=n=>{nodes.push(n);n.children.forEach(visit);};visit(componentTree(doc.value));
    for(const instance of doc.value.native.graph.instances.filter(i=>i.dependencyId)){
      const d=doc.value.native.graph.dependencies.find(d=>d.id===instance.dependencyId),node=nodes.find(n=>n.instanceId===instance.id&&n.instanceOwnerDocumentId===doc.value.documentId),row={id:instance.id,dependencyId:d.id,name:node?.name??d.snapshot.metadata.name,path:node?.path,policy:d.policy,selection:d.policy==='Latest'?'Latest':d.versionNodeId,versions:[],notice:doc.readOnly?null:d.versionNotice??null,pendingUpdate:doc.readOnly?null:d.pendingVersionUpdate??null,readOnly:!!doc.readOnly,state:'Retained'};
-     try{const source=await this.source(d),index=await series(source).read();row.versions=index.nodes.map(n=>({id:n.id,name:n.name,main:n.id===index.mainId}));
+     try{const {source,index}=await readSource(d);row.versions=index.nodes.map(n=>({id:n.id,name:n.name,main:n.id===index.mainId}));
        if(!row.selection){const match=index.nodes.find(n=>n.id!==index.mainId&&n.versionId===d.effectiveVersion)??index.nodes.find(n=>n.versionId===d.effectiveVersion);row.selection=match?.id??'Latest';}
        if(d.channel==='project-working')row.selection='Latest';const related=doc.value.native.graph.spatial?.mates.filter(m=>!m.disabled&&m.issue&&[m.a,m.b,...(m.extraA??[]),...(m.extraB??[])].filter(Boolean).some(r=>JSON.stringify(r.occurrencePath)===JSON.stringify(row.path)))??[];row.state=d.pendingVersionUpdate?'Update pending':d.versionNotice?'Version replaced':related.some(m=>m.issue.kind==='MissingReference')?'Reference missing':related.length?'Constraint conflict':'Current';
      }catch(error){row.state='SourceUnavailable';row.message=error.message;}
@@ -37,7 +37,7 @@ export class VersionBindings{
    if(chosen.deleted)bound.versionNotice={deletedNodeId:selection,replacementNodeId:chosen.node.id,replacementName:chosen.node.name};
    next.native.graph.dependencies.push(bound);const affected=allInstances?next.native.graph.instances.filter(i=>i.dependencyId===dependency.id):[target];for(const i of affected)i.dependencyId=id;const affectedPaths=[],walk=n=>{if(affected.some(i=>i.id===n.instanceId)&&n.instanceOwnerDocumentId===doc.value.documentId)affectedPaths.push(n.path);n.children.forEach(walk);};walk(componentTree(before));
    next.native.graph.dependencies=next.native.graph.dependencies.filter(d=>next.native.graph.instances.some(i=>i.dependencyId===d.id));
-   const {result}=await runWorker('spatial-reconcile',{document:next,options:{affectedPaths}});await runWorker('native-verify',{document:result.document});
+   const {result}=await this.workspace.compute('spatial-reconcile',{document:next,options:{affectedPaths}});await this.workspace.compute('native-verify',{document:result.document});
    return {before,candidate:result.document,issues:result.issues,doc,source,baseHash:hash(before),sourceHash:hash(source.value),instanceId};
  }
  async update(p){

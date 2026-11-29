@@ -78,7 +78,7 @@ export function createSketchManager({getState,select,hover,remove,construction,e
     row.className='sketch-tree-item';node.type='button';node.className='sketch-tree-node';node.role='treeitem';
     node.dataset.sketchOperation=operation.id;node.textContent=operation.name;row.append(node);
     const edit=()=>safely(()=>editOperation(operation));
-    node.ondblclick=edit;node.oncontextmenu=event=>popup(event,[['Edit','edit',edit]]);
+    const chooseOperation=()=>select({kind:'components',refs:entities.map(e=>({entityId:e.id,role:e.type==='point'?'point':'entity'}))});node.onclick=chooseOperation;node.ondblclick=edit;node.oncontextmenu=event=>{chooseOperation();popup(event,[['Edit','edit',edit]]);};
     node.onpointerenter=()=>hover({kind:'components',refs:entities.map(e=>selection(e,e.type==='point'?'point':'entity'))});
     node.onpointerleave=()=>hover(null);
     for(const entity of entities)children.append(entityRow(entity,state.allItems.indexOf(entity),operation.id));

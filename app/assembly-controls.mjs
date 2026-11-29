@@ -1,3 +1,4 @@
+import {mountMeasure} from './measure.mjs';
 import {mountAssemblyAnalysis} from './assembly-analysis.mjs';
 import {insertComponentUI} from './insert-component.mjs';
 import {stageMotion} from './assembly-stage.mjs';
@@ -73,4 +74,4 @@ window.engineerDiscardAssemblyDrag=()=>{drag=null;};
 
 window.addEventListener('engineer-assembly-motion-staged',()=>{selection=selection.map(n=>controls.nodes().find(x=>same(x.path,n.path))).filter(Boolean);if(active==='move')paint();});
 
-mountAssemblyAnalysis();
+mountAssemblyAnalysis();mountMeasure();

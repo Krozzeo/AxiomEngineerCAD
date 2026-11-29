@@ -20,6 +20,8 @@ process.on('message',async message=>{
   try{
     let result;
     if(message.kind==='spatial-reconcile')result=await(await import('../assembly/reconcile.mjs')).reconcileAssembly(message.payload.document,message.payload.options);
+    else if(message.kind==='thumbnail'){const proof=await buildProof(message.payload.document,{viewportOnly:true});result={svg:(await import('../workspace/thumbnail.mjs')).thumbnailSVG(proof.scene)};}
+    else if(message.kind==='assembly-measure')result=await(await import('../assembly/measure.mjs')).measureAssembly(message.payload.document,message.payload.options);
     else if(message.kind==='assembly-analysis')result=await(await import('../assembly/analysis.mjs')).analyzeAssembly(message.payload.document,message.payload.options);
     else if(message.kind==='step-analyze'){const r=await readStep(message.payload.source,{orientation:message.payload.orientation,missingUnit:message.payload.missingUnit});result={translation:r.report};r.shape.delete();}
     else if(message.kind==='native-import'){const candidate=await importNative(message.payload.before,message.payload.input.text);result={...(await verifyCommand({before:message.payload.before,after:candidate})),candidate};}
@@ -41,9 +43,8 @@ process.on('message',async message=>{
     else if(message.kind==='integrated-geometry')result=(await regenerateIntegration(message.payload.document)).exact;
     else check(false,'UnsupportedCapability','Unknown lab task.');
     const maxRssBytes=process.resourceUsage().maxRSS*1024;
-    check(maxRssBytes<=768*1024*1024,'ResourceLimit','Worker peak RSS exceeded the experimental 768 MiB postcondition.');
     const output={requestId:message.requestId,ok:true,result,resources:{peakRssBytes:maxRssBytes,heapUsedBytes:process.memoryUsage().heapUsed,
-      policy:message.keepAlive?'Session-scoped isolated process, 192 MiB JS old-space, '+(message.idleMs??30000)+' ms idle expiry, per-job deadline; reported RSS is the process lifetime peak, not an OS hard memory quota.':'Isolated process, 192 MiB JS old-space, finite typed inputs, parent deadline; RSS postcondition is not an OS hard memory quota.'}};
+      policy:message.keepAlive?'Session-scoped isolated process, runtime-managed JS heap, '+(message.idleMs??30000)+' ms idle expiry, per-job deadline; reported RSS is the process lifetime peak, not an OS hard memory quota.':'Isolated process, runtime-managed JS heap, finite typed inputs, parent deadline; RSS is measured without a fixed application rejection threshold.'}};
     check(Buffer.byteLength(JSON.stringify(output))<=4*1024*1024,'ResourceLimit','Lab output exceeds 4 MiB.');
     process.send?.(output,()=>{if(!message.keepAlive)process.exit(0);});
   }catch(error){process.send?.({requestId:message.requestId,ok:false,error:{code:error.code??'OperationFailed',message:error.code?error.message:'Kernel/solver failed safely; committed document was preserved.'}},()=>process.exit(1));}

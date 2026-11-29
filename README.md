@@ -1,3 +1,5 @@
+Current development candidate **0.4.7 / E4.M6**: [scope and demo](docs/E4_M6_ASSEMBLY_ACCEPTANCE.md). Last immutable verified delivery0.4.6/PR29; M6 full acceptance/public installation pending.
+
 # Axiom Engineer CAD
 
 Local-first parametric mechanical CAD in the Axiom family.

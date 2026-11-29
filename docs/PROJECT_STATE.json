@@ -4,24 +4,24 @@
     "path": "MASTER_DESIGN.md",
     "version": "0.3",
     "normalization": "utf8-lf",
-    "sha256": "fbd12010459af520daa591069e398755ff31e52b8ff15ace742df430d1fe985d"
+    "sha256": "e6dde4b9dc135e02193a113b8f46307e8c71e25e57b55a053082406e48c59e10"
   },
   "milestone": {
-    "current": "E4.M5 interference, physical assembly properties and Main version series",
-    "status": "Frozen implementation candidate; focused native and actual hardware UI passed; exact-head Windows/Linux acceptance and public installation pending",
-    "ownerAcceptance": "Owner authorized M5 and November24 version redesign with explicit save-point, promotion and deletion-successor rules; M5 demo review pending",
-    "next": "Exact-head acceptance, experimental publication and actual public Platform installation; then owner M5 demo review"
+    "current": "E4.M6 assembly acceptance, exact measurement and scale/navigation corrections",
+    "status": "Implementation candidate; focused native and browser evidence passed; full exact-head cross-platform acceptance/public installation pending",
+    "ownerAcceptance": "Owner authorized M6 and November29 large-domain/reference/navigation/performance changes; M6 demo review pending",
+    "next": "Complete candidate validation, exact-head CI, immutable experimental publication and actual physical-GPU public installation; owner review before E5"
   },
   "lastDelivered": {
-    "version": "0.4.5",
-    "commit": "0353c31565fdc14509978d993e95c1873c5a04db",
-    "pullRequest": 28,
-    "releaseUrl": "https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/experimental-pr-28-0353c31565fdc14509978d993e95c1873c5a04db",
-    "acceptanceRun": 45297135286,
-    "publicationRun": 45299778228,
-    "artifactBytes": 100547879,
-    "artifactSha256": "f9bb9148388527979f2d11a70bb322d644bbc552dddd019a0273b11c1109fdc4",
-    "verification": "Exact-head Windows/Linux394 native tests each; full browser/PDF/36 STEP round trips/performance. Actual public Platform0.1.13 download/install/activation/launch; Chrome157/NVIDIA GTX1650,581 source files matched, no page/renderer errors."
+    "version": "0.4.6",
+    "commit": "ad1f47a26f466420379cb9a68c75f112ada13e06",
+    "pullRequest": 29,
+    "releaseUrl": "https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/experimental-pr-29-ad1f47a26f466420379cb9a68c75f112ada13e06",
+    "acceptanceRun": 45457273291,
+    "publicationRun": 45616885621,
+    "artifactBytes": 100588443,
+    "artifactSha256": "d8f00027602bf366e3b250d2b0cf071ee7649120dd8dc539a345b642d852cde2",
+    "verification": "Completed exact-head Windows/Linux411 native tests each and complete browser/PDF/36 STEP/performance acceptance. Public Platform0.1.13 discovery/download/hash/install/activate/launch; Chrome157/NVIDIA GTX1650,599 packaged source files matched, no page/renderer errors. Validation JSON retained outside accepted source in deliverables/Engineer-E4-M5-0.4.6-public-install."
   },
   "constraints": [
     "MASTER_DESIGN is intent; implementation requires code and matching evidence.",
@@ -34,25 +34,25 @@
     "implementation": "IMPLEMENTATION_STATUS.md",
     "handoff": "AI_HANDOFF.md",
     "architecture": "docs/architecture/ADR_REGISTER.md",
-    "currentCadScope": "docs/E4_M5_ASSEMBLY_ANALYSIS.md",
+    "currentCadScope": "docs/E4_M6_ASSEMBLY_ACCEPTANCE.md",
     "deliveryGate": "docs/MILESTONE_DELIVERY.md",
     "verification": "docs/VERIFICATION.md"
   },
   "candidate": {
-    "version": "0.4.6",
-    "branch": "engineer/e4-m5-versions-properties",
-    "status": "Frozen implementation candidate; focused native and actual hardware UI passed; exact-head Windows/Linux acceptance and public installation pending"
+    "version": "0.4.7",
+    "branch": "engineer/e4-m6-analysis-measure",
+    "status": "Implementation candidate; focused native and browser evidence passed; full exact-head cross-platform acceptance/public installation pending"
   },
   "previousDelivered": {
-    "version": "0.4.4",
-    "commit": "863daea5c96f165c917914fa3124f387e613fba3",
-    "pullRequest": 26,
-    "releaseUrl": "https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/experimental-pr-26-863daea5c96f165c917914fa3124f387e613fba3",
-    "acceptanceRun": 45240534757,
-    "publicationRun": 45243129752,
-    "artifactBytes": 100500777,
-    "artifactSha256": "a630e9bc7b96d381187d4f3ff6e643a6bb28695cb2cc66a77992f0595a98edf1",
-    "verification": "Exact-head Windows/Linux379 native tests each; full browser/PDF/36 independent STEP round trips/performance; actual public Platform0.1.13 discovery/install/activation/launch,561 source files matched, Chrome157/NVIDIA GTX1650 current demo passed with zero page/renderer errors."
+    "version": "0.4.5",
+    "commit": "0353c31565fdc14509978d993e95c1873c5a04db",
+    "pullRequest": 28,
+    "releaseUrl": "https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/experimental-pr-28-0353c31565fdc14509978d993e95c1873c5a04db",
+    "acceptanceRun": 45297135286,
+    "publicationRun": 45299778228,
+    "artifactBytes": 100547879,
+    "artifactSha256": "f9bb9148388527979f2d11a70bb322d644bbc552dddd019a0273b11c1109fdc4",
+    "verification": "Exact-head Windows/Linux394 native tests each; full browser/PDF/36 STEP round trips/performance. Actual public Platform0.1.13 download/install/activation/launch; Chrome157/NVIDIA GTX1650,581 source files matched, no page/renderer errors."
   },
   "earlierDelivered": {
     "version": "0.1.8",

@@ -13,7 +13,7 @@ else delete referenceDocument[key];
 sourceSketch.data.entities=[];
 sourceSketch.data.constraints=[];
 for(const key of ['patterns','mirrors','conversions'])delete sourceSketch.data[key];
-sourceSketch.dependsOn=sourceSketch.data.plane.kind==='face'?[sourceSketch.data.plane.producerId]:[];
+sourceSketch.dependsOn=sourceSketch.data.plane.producerId?[sourceSketch.data.plane.producerId]:[];
 for(const p of referenceDocument.native.graph.parameters)if(p.targets)p.targets=p.targets.filter(t=>t.sketchId!==f.id);
 const localDocument=definitionContent(referenceDocument,f.definitionId);localDocument.native.graph.instances=[];const proof=await buildProof(localDocument,{viewportOnly:true,rollbackAt:f.id}),frame=planeFrame(f,c.graph);
 for(const e of f.data.entities.filter(e=>e.external)){const expected=externalGeometry(proof.scene,e.external,frame);

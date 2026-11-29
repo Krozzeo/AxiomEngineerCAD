@@ -793,7 +793,7 @@ Implementation note (2026-11-01): the owner also requested physical dimension pl
 - **Depends:** E4.M3–E4.M4.
 
 #### E4.M6 — Assembly acceptance
-- **Deliver:** editable sample reducer/bracket assembly, mate/version/update history, headless tools and user-visible diagnostics.
+- **Deliver:** editable sample reducer/bracket assembly, mate/version/update history, headless tools and user-visible diagnostics. Owner-authorized M6 also adds exact selection measurement, scoped Analyze/COM, shared version menus and save/selection corrections; a ±1000 m sketch domain, created-plane external references, expanded navigation and measured assembly performance improvements. GPU presentation remains separate from authoritative CPU double-precision geometry/constraints.
 - **Verify:** Project C full flow; nested/reused components, free moves, bad mate, Latest and Pinned, save/reopen, conflict rollback, exported evidence.
 - **Depends:** E4.M1–E4.M5.
 

@@ -50,6 +50,8 @@ jobs:
         run: node scripts/export-step-qa.mjs
       - name: Measure production-part performance budget
         run: node scripts/measure-production.mjs
+      - name: Record native assembly edit performance
+        run: node scripts/measure-assembly.mjs > test-results/assembly-performance.json
       - name: Verify STEP in independent native CAD reader
         run: python scripts/verify-step.py
       - uses: actions/upload-artifact@v4

@@ -1,3 +1,15 @@
+# Current: E4.M6 /0.4.7 candidate
+
+Current candidate **0.4.7 / E4.M6**, branch engineer/e4-m6-analysis-measure. Read E4_M6_ASSEMBLY_ACCEPTANCE.md, ADR034 and retained November29 request. M5 validation finished: exact-head Windows/Linux411 native each, complete browser/PDF/36 STEP/performance, public Platform0.1.13 install/Chrome157/NVIDIA GTX1650;599 packaged source files matched. Immutable0.4.6/PR29 release and hash are in PROJECT_STATE. Main/stable0.3.13 unchanged.
+
+M6 adds native Measure and scoped Analyze/COM/export, nested bracket+200-pin acceptance fixtures, common version menus and save/selection corrections. Exact closure/proof caches, principal-datum fast resolution, independent solver islands, warm workers, async thumbnail computation and GPU selection/pose buffers target measured cost. Modern sketches ±1,000,000 mm; created-plane external support preserves its dependency; camera-relative rendering and scene-sized depth allow0.0001 mm zoom far from origin. Exact CAD/solvers remain CPU double precision. No universal convergence/performance parity claim.
+
+Focused native/browser evidence passed; complete frozen exact-head Windows/Linux acceptance, immutable publication and actual public physical-GPU installation are pending. Do not claim delivery or move to E5 before those gates and owner review. Start npm run context and a selective verify plan; full acceptance is mandatory once frozen. Master0.3 affected E4.M6 scope reviewed and hash updated for explicit owner changes. Keep identities, immutable history, revision/source checks, atomic rollback and human AI Apply. Platform owns lifecycle/credentials/AI review; Engineer owns CAD.
+
+Affected map: assembly/{measure,max-distance,analysis,native,solver}; workspace/{acceptance-demo,session,thumbnail,version-bindings}; native/verify; app/{measure,analysis-overlay,assembly-stage,component-visibility,component-versions,gpu-view,model-index,cad-camera}; sketch/external-verify. Focused e4-m6 tests and browser assembly-acceptance/scale/lifecycle. Frozen delivery facts stay outside the accepted commit.
+
+Historical implementation records follow. Their pending gates are historical, not current M5 delivery status.
+
 # Current: E4.M5 /0.4.6 candidate
 
 Owner authorized full M5 and Main-series/Manager/Parameter Manager/Insert/constraint/save changes. Read docs/E4_M5_ASSEMBLY_ANALYSIS.md, ADR033 and docs/requests/E4_M5_OWNER_CHANGES_2026_11_24.md. Focused native and actual Chrome/NVIDIA UI paths cover save points, per-instance versions, exact analysis, lost-reference choices, deletion notices, mate toggles and insertion. Complete final exact-head acceptance/public installation remains pending. Main/stable0.3.13 unchanged.
