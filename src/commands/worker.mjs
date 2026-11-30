@@ -28,7 +28,7 @@ if(layout(candidate)&&canonical(layout(before))!==canonical(layout(candidate))){
   check(drawing,'UnsupportedCapability','The proposal needs a supported associative sheet.');
   return {sourceHash:drawing.source.contentHash,pdfSha256:hash(Buffer.from(drawing.pdfBase64,'base64')),
    sheet:drawing.sheet,views:drawing.views.map(view=>({name:view.name,visible:view.visible.length,hidden:view.hidden.length})),
-   dimensions:[drawing.dimension,drawing.depthDimension].filter(d=>!drawing.layout||drawing.layout.dimensions.includes(d.parameter)).map(d=>({name:d.parameter,valueMm:d.valueMm,kind:d.kind}))};
+   dimensions:[drawing.dimension,drawing.depthDimension].filter(d=>d&&(!drawing.layout||drawing.layout.dimensions.includes(d.parameter))).map(d=>({name:d.parameter,valueMm:d.valueMm,kind:d.kind}))};
  };
  drawingEvidence={before:await summarize(before),after:await summarize(candidate)};
 }

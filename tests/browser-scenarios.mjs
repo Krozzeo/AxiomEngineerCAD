@@ -27,12 +27,13 @@ export const browserScenarios = [
   ['version-lifecycle', 'e4-m5-lifecycle', 'verifyE4M5Lifecycle', 'e4-m5-assembly-analysis', 'E4.M5 Assembly Analysis and Versions'],
   ['review', 'review', 'verifyReviewUI', 'e0-m5-review', 'E0.M5 Review Lab'],
   ['startup', 'startup', 'verifyStartupRecovery'],
+  ['drawing-sheets', 'e5-m1', 'verifyE5M1UI', 'e5-m1-drawing-sheets', 'E5.M1 Drawing Sheets'],
 ].map(([id, module, entry, fixtureId, fixtureName]) => ({
   id, module: `./browser-${module}.mjs`, entry,
   fixtures: fixtureId ? [{id: fixtureId, name: fixtureName}] : [],
 }));
 
-export const constructionScenarios = [...browserScenarios.slice(0, 11).map(s => s.id), 'versioned-assemblies', 'assembly-analysis', 'version-lifecycle', 'assembly-acceptance', 'assembly-scale', 'assembly-lifecycle'];
+export const constructionScenarios = [...browserScenarios.slice(0, 11).map(s => s.id), 'versioned-assemblies', 'assembly-analysis', 'version-lifecycle', 'assembly-acceptance', 'assembly-scale', 'assembly-lifecycle', 'drawing-sheets'];
 
 export function scenarioById(id) {
   const scenario = browserScenarios.find(s => s.id === id);

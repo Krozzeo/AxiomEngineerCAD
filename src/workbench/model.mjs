@@ -12,7 +12,7 @@ export function workbenchItems(value){validate(value);const g=value.native?.grap
   ...(g?.instances??[]).map(i=>({id:i.id,kind:'instance',name:g.definitions.find(d=>d.id===i.definitionId)?.name??i.id,definitionId:i.definitionId,occurrencePath:[i.ownerDefinitionId,i.id],positionMm:i.transform.position})),
   ...(g?.spatial?.mates??[]).map(m=>({id:m.id,kind:'mate',name:m.name,...m,type:m.type,a:m.a,b:m.b})),
   ...(value.assembly?.mates??[]).map(m=>({id:m.id,kind:'mate',name:m.type==='coincident'?'Coincident plane mate':m.id,...m,type:m.type,a:m.a,b:m.b})),
-  ...(g?.drawings??[]).map(d=>({id:d.id,kind:'drawing',name:'Retained model drawing',revision:d.revision,sheets:d.sheets.length}))];}
+  ...(g?.drawings??[]).map(d=>({id:d.id,kind:'drawing',name:d.profile==='E5.M1-sheets/1'?d.sheets[0].name:'Retained model drawing',revision:d.revision,sheets:d.sheets.length}))];}
 export function sceneSelections(scene){const records=[];for(const o of scene.occurrences){const mesh=scene.models.find(m=>m.definitionId===o.definitionId).mesh,base={occurrencePath:o.path,definitionId:o.definitionId,producerId:o.featureId,...(o.sourceDocumentId?{sourceDocumentId:o.sourceDocumentId,sourceDefinitionId:o.sourceDefinitionId}: {})};
   records.push({target:o,key:'instanceSelectionId',item:{...base,kind:'instance',role:'occurrence'}},{target:o,key:'bodySelectionId',item:{...base,kind:'body',role:'solid',volumeMm3:mesh.volumeMm3,areaMm2:mesh.areaMm2}},{target:o,key:'featureSelectionId',item:{...base,kind:'feature',role:'result'}});
   for(const body of mesh.bodies??[]){o.bodySelectionIds??={};records.push({target:o.bodySelectionIds,key:body.role,item:{...base,...body,kind:'body'}});}

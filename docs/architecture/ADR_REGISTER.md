@@ -74,3 +74,5 @@ References: [Master §21](../../MASTER_DESIGN.md#21-risks-experiments-and-archit
 - [ADR033 — Main series and assembly analysis](ADR-033-SIMPLE-VERSIONS-ASSEMBLY-ANALYSIS.md): owner-approved Main save points, deletion successors, explicit relation decisions and exact physical analysis.
 
 - [ADR034 — Exact measurement and assembly scale](ADR-034-ASSEMBLY-MEASURE-AND-SCALE.md): E4.M6 native witnesses, created-plane support, measured caches/islands and GPU presentation.
+
+- [ADR035 — Drawing sheets and projections](ADR-035-DRAWING-SHEETS-AND-PROJECTIONS.md): version-owned sheets, exact assembly HLR and shared drawing operation UI.

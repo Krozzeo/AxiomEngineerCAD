@@ -1,14 +1,14 @@
-Current development candidate **0.4.7 / E4.M6**: [scope and demo](docs/E4_M6_ASSEMBLY_ACCEPTANCE.md). Last immutable verified delivery0.4.6/PR29; M6 full acceptance/public installation pending.
-
 # Axiom Engineer CAD
 
 Local-first parametric mechanical CAD in the Axiom family.
 
-Current development candidate: **0.4.6 / E4.M5**, exact assembly interference/clearance and physical properties, plus the owner-approved Main version series. [Scope and demo](docs/E4_M5_ASSEMBLY_ANALYSIS.md). Complete final acceptance and public installation are pending; this source branch is not an installable delivery by itself.
+Current development candidate **0.5.0 / E5.M1**: version-owned drawing sheets, ISO/custom formats and title blocks, exact part/assembly HLR, editable view layout, custom model camera and Insert/Project previews. [Scope and demo review](docs/E5_M1_DRAWING_SHEETS.md). The owner confirmed the existing E5 split: M2 sections/details/dimensions/annotations and drawing-view sketches; M3 tables/BOM/balloons. [Full owner notes](docs/E5_OWNER_DRAWING_NOTES_2026-11-30.txt).
 
-Last verified immutable delivery: [0.4.5 / PR28](https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/experimental-pr-28-0353c31565fdc14509978d993e95c1873c5a04db). Main/stable remains0.3.13. Milestone installations use Platform → Installations → Add installation → Axiom Engineer CAD → Refresh. Activate the experimental version, then Load Demos. The current candidate catalog contains E4.M5 Assembly Analysis and Versions only; existing user projects are preserved.
+E4 closed by the owner on2026-11-30. Last verified immutable delivery: [0.4.7 / PR30](https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/experimental-pr-30-46c184d02bd7270dca3a8354c1a07d6bf0a22cad). Main/stable remains0.3.13. The0.5.0 source candidate still requires exact-head Windows/Linux acceptance, immutable experimental publication and actual public Platform physical-GPU installation before delivery.
 
-Develop with npm run context, [PROJECT_CONTEXT](docs/PROJECT_CONTEXT.md) and [selective verification](docs/VERIFICATION.md). Final delivery requires exact-head Windows/Linux acceptance and actual public installation/hardware evidence.
+Install completed milestone builds through Platform → Installations → Add installation → Axiom Engineer CAD → Refresh, then activate the experimental version and Load Demos. The0.5.0 catalog contains only **E5.M1 Drawing Sheets**; existing user projects are preserved.
+
+Develop with npm run context, [PROJECT_CONTEXT](docs/PROJECT_CONTEXT.md) and [selective verification](docs/VERIFICATION.md). Preserve source identities, immutable versions, revision/authorization checks and human-reviewed AI Apply.
 
 ## Historical implementation notes
 

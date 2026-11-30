@@ -40,6 +40,7 @@ document.body.dataset.editorLoading='sketch-workbench.mjs';await import('/sketch
 document.body.dataset.editorLoading='presentation.mjs';await import('/presentation.mjs');
 document.body.dataset.editorLoading='parameter-manager.mjs';await import('/parameter-manager.mjs');
 
+document.body.dataset.editorLoading='drawing-workbench.mjs';await import('/drawing-workbench.mjs');
  document.body.dataset.editorReady='true';delete document.body.dataset.editorLoading;if(!document.body.classList.contains('separated-panel'))document.body.inert=false;
 }catch(error){
  document.body.dataset.editorReady='false';document.body.inert=false;

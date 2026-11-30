@@ -21,6 +21,7 @@ process.on('message',async message=>{
     let result;
     if(message.kind==='spatial-reconcile')result=await(await import('../assembly/reconcile.mjs')).reconcileAssembly(message.payload.document,message.payload.options);
     else if(message.kind==='thumbnail'){const proof=await buildProof(message.payload.document,{viewportOnly:true});result={svg:(await import('../workspace/thumbnail.mjs')).thumbnailSVG(proof.scene)};}
+    else if(message.kind==='drawing-view')result=await(await import('../drawing/kernel.mjs')).previewDrawingView(message.payload.document,message.payload.view);
     else if(message.kind==='assembly-measure')result=await(await import('../assembly/measure.mjs')).measureAssembly(message.payload.document,message.payload.options);
     else if(message.kind==='assembly-analysis')result=await(await import('../assembly/analysis.mjs')).analyzeAssembly(message.payload.document,message.payload.options);
     else if(message.kind==='step-analyze'){const r=await readStep(message.payload.source,{orientation:message.payload.orientation,missingUnit:message.payload.missingUnit});result={translation:r.report};r.shape.delete();}

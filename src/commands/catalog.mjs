@@ -1,3 +1,4 @@
+import {SHEET_SCHEMA,VIEW_SCHEMA} from '../drawing/sheets.mjs';
 import {extendedRelations} from '../sketch/relation-kinds.mjs';
 import {ToolRegistry,validate as validateSchema} from 'axiom-platform/tools';
 const string={type:'string',minLength:1,maxLength:96},integer={type:'integer',minimum:0,maximum:Number.MAX_SAFE_INTEGER};
@@ -82,6 +83,11 @@ export const DEFINITIONS=[
   define('sketch.delete',['MainMutation','LocalProposal'],object({sketchId:string}),'Delete a sketch only when no feature depends on it.'),
   define('workbench.inspect',['ReadOnly'],object({...paging},[]),'Page source-linked feature, component, mate and canonical datum identities without modifying the document.'),
   define('selection.inspect',['ReadOnly'],object({kind:{type:'string',enum:['vertex','edge','face','body','instance','feature','datum']},definitionId:string,producerId:string,role:string,occurrencePath:{type:'array',minItems:1,maxItems:9,items:string}}),'Resolve a stable semantic target in its exact occurrence through the real worker, independently of GPU pixel IDs.'),
+  define('drawing.settings.set',['MainMutation','LocalProposal'],object({projection:{type:'string',enum:['first-angle','third-angle']}}),'Set the default projection convention without changing existing projected views.'),
+  define('drawing.view.read',['ReadOnly'],object({jobId:string,offset:integer,limit:{type:'integer',minimum:1,maximum:8192}},['jobId','offset']),'Read a bounded byte page of a completed exact drawing preview artifact.'),
+  define('drawing.view.preview',['ReadOnly'],object({view:VIEW_SCHEMA}),'Generate an exact HLR view preview without mutating the sheet or model.'),
+  define('drawing.sheet.set',['MainMutation','LocalProposal'],object({drawingId:string,sheet:SHEET_SCHEMA}),'Create or update an independently versioned drawing sheet and its exact projection layout.'),
+  define('drawing.sheet.delete',['MainMutation','LocalProposal'],object({drawingId:string}),'Remove a sheet from the current working version; retained versions are preserved.'),
   define('drawing.evidence.inspect',['ReadOnly'],object({svg:{type:'string',minLength:1,maxLength:8192}}),'Read a bounded SVG source and report explicit dimensions or a clarification question.'),
   define('drawing.reconstruct',['LocalProposal'],object({svg:{type:'string',minLength:1,maxLength:8192}}),'Propose an editable plate sketch and extrusion from complete orthographic SVG evidence.'),
   define('drawing.layout.set',['LocalProposal'],object({

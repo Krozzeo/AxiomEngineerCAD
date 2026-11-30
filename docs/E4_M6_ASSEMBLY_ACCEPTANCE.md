@@ -1,3 +1,9 @@
+# Closure recorded 2026-11-30
+
+Owner closed E4 and authorized E5.M1. E4.M6 / 0.4.7 exact source 46c184d02bd7270dca3a8354c1a07d6bf0a22cad passed Windows/Linux430 native tests each, complete browser/PDF/36 STEP/performance acceptance46428079721 and immutable publication46431944294. Actual public Platform0.1.13 install/activation/launch passed on Chrome158/NVIDIA GTX1650;619 packaged sources matched. Evidence remains outside frozen source at deliverables/Engineer-E4-M6-0.4.7-public-install/validation.json. Prior candidate text below is retained as the historical pre-freeze record; its pending statements are superseded by this closure.
+
+## Original candidate report
+
 # E4.M6 — Assembly acceptance, measurement and scale (0.4.7)
 
 Implementation candidate. Full exact-head Windows/Linux acceptance, immutable publication and actual public physical-GPU installation are required before delivery. Main/stable0.3.13 remains unchanged. Owner request and ADR034 define the additional scope.

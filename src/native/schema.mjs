@@ -1,3 +1,4 @@
+import {PROFILE as SHEET_PROFILE,validateDrawing} from '../drawing/sheets.mjs';
 import {validateSpatial} from '../assembly/native-profile.mjs';
 import {definitionGraph} from '../components/context.mjs';
 import {STEP_TYPE,validateStepFeature} from '../step/profile.mjs';
@@ -28,8 +29,9 @@ function acyclic(items,edges){const visiting=new Set(),done=new Set();const walk
 function geometry(value){check(keys(value,['profile','kernel','spec'])&&value.profile==='E0.M2-probe-v0'&&value.kernel===KERNEL,'incompatibleVersion','Unsupported historical geometry runtime. Source preserved.');recipe(value.spec);}
 export function emptyGraph(){return {primaryDefinitionId:'definition-main',definitions:[{id:'definition-main',name:'Main study',kind:'part',datumRoles:['origin','axis-z','plane-xy']}],parameters:[],features:[],instances:[],drawings:[],sources:[],dependencies:[]};}
 export function validateGraph(g,{documentId,versions=[],depth=0,ancestors=[]}={}){
-  check(depth<=4&&keys(g,['primaryDefinitionId','definitions','parameters','features','instances','drawings','sources','dependencies','spatial']),'InvalidNativeGraph','Unsupported graph fields or dependency depth.');
-  validateSpatial(g.spatial);const limits={definitions:512,parameters:4096,features:1024,instances:1024,drawings:8,sources:4,dependencies:512};const ids=new Set();
+  check(depth<=4&&keys(g,['primaryDefinitionId','definitions','parameters','features','instances','drawings','sources','dependencies','spatial','drawingPreferences']),'InvalidNativeGraph','Unsupported graph fields or dependency depth.');
+  if(g.drawingPreferences!==undefined)check(keys(g.drawingPreferences,['projection'])&&['first-angle','third-angle'].includes(g.drawingPreferences.projection),'InvalidNativeGraph','Invalid drawing projection convention.');
+  validateSpatial(g.spatial);const limits={definitions:512,parameters:4096,features:1024,instances:1024,drawings:256,sources:4,dependencies:512};const ids=new Set();
   for(const [name,limit]of Object.entries(limits)){boundedArray(g[name],limit);for(const item of g[name]){check(item&&id(item.id)&&!ids.has(item.id),'InvalidNativeGraph','Use globally unique stable entity IDs.');ids.add(item.id);}}
   const defs=new Map(g.definitions.map(d=>[d.id,d])),features=new Map(g.features.map(f=>[f.id,f])),params=new Map(g.parameters.map(p=>[p.id,p])),deps=new Map(g.dependencies.map(d=>[d.id,d]));
   check(defs.has(g.primaryDefinitionId),'LostReference','Missing primary definition.');
@@ -49,7 +51,7 @@ export function validateGraph(g,{documentId,versions=[],depth=0,ancestors=[]}={}
   acyclic(g.definitions,x=>g.instances.filter(i=>i.ownerDefinitionId===x&&!i.dependencyId).map(i=>i.definitionId));
   const versionMap=new Map(versions.map(v=>[v.id,v.content]));
   const entityId=x=>{check(id(x)&&!ids.has(x),'InvalidNativeGraph','Duplicate drawing entity ID.');ids.add(x);};
-  for(const drawing of g.drawings){check(keys(drawing,['id','revision','sheets','layout'])&&Number.isSafeInteger(drawing.revision)&&drawing.revision>=0,'InvalidNativeGraph','Invalid drawing revision.');boundedArray(drawing.sheets,4);
+  for(const drawing of g.drawings){if(drawing.profile===SHEET_PROFILE){check(Number.isSafeInteger(drawing.revision)&&drawing.revision>=0,'InvalidNativeGraph','Invalid drawing revision.');validateDrawing(drawing,g,entityId);continue;}check(keys(drawing,['id','revision','sheets','layout'])&&Number.isSafeInteger(drawing.revision)&&drawing.revision>=0,'InvalidNativeGraph','Invalid drawing revision.');boundedArray(drawing.sheets,4);
     if(drawing.layout!==undefined){
       const {layout}=drawing,validList=(items,allowed)=>Array.isArray(items)&&items.length>0&&new Set(items).size===items.length&&items.every(item=>allowed.includes(item));
       check(drawing.id==='drawing-e2-layout'&&keys(layout,['producerId','orientation','views','dimensions'])&&id(layout.producerId)
@@ -78,7 +80,7 @@ export function syncBindings(value){if(value.formatVersion!==1)return value;cons
   for(const [key,type,suffix]of [['experiment','geometry-probe','geometry'],['assembly','spatial-probe','spatial']])if(value[key]){let f=g.features.find(f=>f.type===type&&f.definitionId===g.primaryDefinitionId);if(!f){f={id:'feature-'+suffix,definitionId:g.primaryDefinitionId,type,dependsOn:[],parameterIds:[],data:value[key]};g.features.push(f);}f.data=structuredClone(value[key]);}
   return value;
 }
-export function contentOf(value){const graph=structuredClone(value.native.graph),wanted=new Set(graph.drawings.flatMap(d=>d.sheets.flatMap(s=>s.views.map(v=>v.model.versionId)))),localVersions=value.native.versions.filter(v=>wanted.has(v.id));
+export function contentOf(value){const graph=structuredClone(value.native.graph),wanted=new Set(graph.drawings.flatMap(d=>d.sheets.flatMap(s=>s.views.map(v=>v.model?.versionId).filter(Boolean)))),localVersions=value.native.versions.filter(v=>wanted.has(v.id));
   return {documentId:value.documentId,metadata:structuredClone(value.metadata),graph,...(value.experiment?{experiment:structuredClone(value.experiment)}:{}),...(value.assembly?{assembly:structuredClone(value.assembly)}:{}),provenance:PROVENANCE,localVersions:structuredClone(localVersions)};
 }
 export function validateNative(value){check(value.formatVersion===1&&keys(value,['formatId','formatVersion','documentId','revision','metadata','experiment','assembly','native'])&&keys(value.native,['graph','versions','publications']),'InvalidNativeGraph','Unknown native envelope fields.');

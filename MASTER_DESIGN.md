@@ -802,6 +802,7 @@ Implementation note (2026-11-01): the owner also requested physical dimension pl
 **Goal:** Complete target drawing features and full moderately complex bidirectional AI acceptance; prioritize engineering correctness over visual polish alone.
 
 #### E5.M1 — Sheet formats, views and presentation
+- **Owner detail (2026-11-30):** E4 closed; preserve the milestone split. Apply [retained drawing notes](docs/E5_OWNER_DRAWING_NOTES_2026-11-30.txt) across the corresponding E5 deliveries. M1 includes Drawing Manager, version-owned independent sheets, editable sheet/title block, view selection/Inspector, custom model camera and Insert/Project placement previews; M2 includes detailed sections, details, dimensions/notes/hatching/centerlines and drawing-view sketches; M3 includes tables, BOM and balloons.
 - **Deliver:** A0–A4 portrait/landscape, title block, orthographic/projected/isometric views, scale/layout and consistent visibility/HLR.
 - **Verify:** correct vector geometry, page dimensions, multi-sheet persistence and model/version association for parts and assemblies.
 - **Depends:** E2.M2, E4.M6.
