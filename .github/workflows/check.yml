@@ -28,6 +28,11 @@ jobs:
       - run: npm run context:check
       - run: npm run check
       - run: npx playwright install --with-deps chromium
+      - name: Check drawing boundaries at the complete-suite viewport
+        env:
+          ENGINEER_VIEWPORT_WIDTH: '1440'
+          ENGINEER_VIEWPORT_HEIGHT: '960'
+        run: node tests/browser-focused.mjs assembly-acceptance drawing-sheets reconstruction
       - run: npm run test:browser
       - uses: actions/setup-python@v5
         with:

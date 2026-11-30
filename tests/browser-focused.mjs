@@ -31,7 +31,7 @@ try {
     const cdp = await browser.newBrowserCDPSession();
     report.hardware = (await cdp.send('SystemInfo.getInfo')).gpu.devices;
   }
-  const context = await browser.newContext({viewport: {width: 1550, height: 1050}});
+  const context = await browser.newContext({viewport: {width: Number(process.env.ENGINEER_VIEWPORT_WIDTH??1550), height: Number(process.env.ENGINEER_VIEWPORT_HEIGHT??1050)}});
   const observed = new WeakSet();
   const observations = new Set();
   const observe = page => {

@@ -12,7 +12,7 @@ export const areas = {
   exchange: {risk: 'native-files', read: ['docs/E3_M5_INTEROPERABILITY.md', 'src/exchange/'], native: /^m[56]-(step|exchange|production|old-reader)/, browser: ['step', 'production']},
   persistence: {risk: 'document-preservation', read: ['src/native/', 'src/workspace/session.mjs'], native: /^(native|version-branches|reference-rollback|project-|e4-|session-operations|m5-old-reader|editing-old-reader)/, browser: ['project', 'components', 'editing-recovery', 'production']},
   rendering: {risk: 'shared-renderer', read: ['app/gpu-view.mjs', 'tests/hardware-proof.mjs'], native: /^(proof|camera|e4-m6-camera|editing-camera|preview-requests|workbench-worker)/, browser: ['proof', 'workbench', 'mates-motion', 'feature-construction']},
-  drawings: {risk: 'projection-and-export', read: ['src/drawing/', 'tests/browser-proof.mjs'], native: /^(e5-m1|proof|e2-m2|e2-m4|integration|e1m5-consolidation)/, browser: ['drawing-sheets','proof']},
+  drawings: {risk: 'projection-and-export', read: ['src/drawing/', 'tests/browser-proof.mjs'], native: /^(e5-m1|proof|e2-m2|e2-m4|integration|e1m5-consolidation)/, browser: ['drawing-sheets','reconstruction','proof']},
   platform: {risk: 'lifecycle-and-authorization', read: ['platform/adapter.mjs', 'src/server.mjs'], native: /^(platform|lifecycle|commands|session-operations|package-paths|assistant-platform)/, browser: ['startup', 'workbench']},
   review: {risk: 'review-and-transactions', read: ['src/review/', 'app/assistant-workbench.mjs'], native: /^(commands|assistant-platform|integration|e2-m4)/, browser: ['workbench', 'review']},
 };
