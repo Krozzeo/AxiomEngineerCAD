@@ -114,7 +114,7 @@ async function pollProof(){
     owner.stage='result';const candidate=await api('proof/result');
     if(closed||polling!==owner||job!==resultJob||desired!==resultDesired||presentationEpoch!==resultEpoch)return;
     if(['anchorHash','versionId','proposalId','proposalRevision','previewHash','rollbackAt','operationEditId','contextHash'].some(key=>(candidate[key]??null)!==(resultDesired[key]??null)))return;
-    const sameManifest=proof?.manifestId===candidate.manifestId;proof=candidate;if(!sameManifest){selectionSequence++;selection=null;renderer.selected=0;}$('proof-sheet').innerHTML=candidate.drawing?.svg??(candidate.exact?'<p>Open Drawing again to build a sheet for the current revision.</p>':'<p>No drawing in this empty document.</p>');
+    const sameManifest=proof?.manifestId===candidate.manifestId;proof=candidate;if(!sameManifest){selectionSequence++;selection=null;renderer.selected=0;}if(!window.engineerDrawings?.focused)$('proof-sheet').innerHTML=candidate.drawing?.svg??(candidate.exact?'<p>Open Drawing again to build a sheet for the current revision.</p>':'<p>No drawing in this empty document.</p>');
     owner.stage='render';if(fitNext){renderer.scene=null;fitNext=false;}renderer.operationPreview=!!candidate.preview||!!candidate.proposalId;await renderer.setScene(window.engineerOperationPreviewVisible?.()===false?{...candidate.scene,previewLayers:[]}:candidate.scene);
     if(closed||polling!==owner||proof!==candidate||job!==resultJob||desired!==resultDesired||presentationEpoch!==resultEpoch)return;
     job=null;presentedManifest=candidate.manifestId;
