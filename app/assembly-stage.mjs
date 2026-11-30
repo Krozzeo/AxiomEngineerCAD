@@ -18,7 +18,12 @@ window.engineerFlushMotion=async({present=true}={})=>{
    expectedDocumentRevision:doc.revision,sequence,operationId:crypto.randomUUID()});
    sequence=0;stagedDocument=null;window.engineerMotionStaged=false;
    window.dispatchEvent(new CustomEvent('engineer-document-changed',{detail:{...result,assemblyMotion:true}}));
-   if(present){await window.engineerViewport.build({reuseCurrent:true});await window.engineerComponents.refresh();}
+   if(present){const viewport=window.engineerViewport;await viewport.build({reuseCurrent:true});const deadline=Date.now()+30000;
+    while(viewport.proof?.revision!==result.document.revision||viewport.proof?.preview||viewport.presentedManifest!==viewport.proof?.manifestId||viewport.requestState.job){
+     if(window.engineerWorkspace?.activeDocumentId!==doc.documentId)throw Error('The active assembly changed while confirming motion.');
+     if(viewport.renderer.info.state==='failed'||Date.now()>deadline)throw Error('The confirmed assembly presentation is not ready. Rebuild the model before continuing.');
+     await new Promise(resolve=>setTimeout(resolve,16));
+    }await window.engineerComponents.refresh();}
    window.dispatchEvent(new CustomEvent('engineer-assembly-motion-flushed'));
    return {beforeRevision:doc.revision,afterRevision:result.document.revision};
   }finally{window.engineerMotionFlushing=false;}
