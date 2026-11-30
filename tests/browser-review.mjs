@@ -11,16 +11,16 @@ export async function verifyReviewUI({hub,context,host,evidence,observe,report})
   const save=async(p,revision)=>{await p.waitForFunction(r=>document.querySelector('#revision').textContent===String(r),revision);await saveAndWait(p);};
   let item=await open(),p=item.page;const before=await readFile(entry.path);
   const jobAction=async(button,tool,text)=>{
-   let value,receipt;
+   let value,receipt;const retryAdmission=tool==='geometry.measure'||button==='review-script'||button==='review-validate'||button==='review-manual';
    for(let attempt=0;attempt<3;attempt++){
     await waitEditorIdle(p);
-    const before=tool==='geometry.measure'?await p.evaluate(async()=>fetch('/v1/document',{headers:{Authorization:'Bearer '+sessionStorage.getItem('engineer-token')}}).then(r=>r.json())):null;
+    const before=retryAdmission?await p.evaluate(async()=>fetch('/v1/document',{headers:{Authorization:'Bearer '+sessionStorage.getItem('engineer-token')}}).then(r=>r.json())):null;
     const pending=p.waitForResponse(r=>/\/v1\/cad\/(agent\/)?invoke$/.test(r.url())&&r.request().postDataJSON()?.toolName==='cad.'+tool+'.v1');
     await p.locator('#'+button).click();value=await(await pending).json();receipt=value.receipt;
-    if(receipt?.outcome!=='rejected'||tool!=='geometry.measure'||receipt.error?.code!=='ResourceLimit'||receipt.error.message!=='Apply pending fields and finish/cancel active work first.')break;
+    if(receipt?.outcome!=='rejected'||!retryAdmission||receipt.error?.code!=='ResourceLimit'||receipt.error.message!=='Apply pending fields and finish/cancel active work first.')break;
     // A readiness check and admission are separate requests. A real model build
-    // may start between them. Only this explicitly rejected read may be retried;
-    // accepted work and mutations are never replayed.
+    // may start between them. Only an explicitly rejected admission may be retried after proving the document unchanged;
+    // accepted jobs and successful mutations are never replayed.
     const after=await p.evaluate(async()=>fetch('/v1/document',{headers:{Authorization:'Bearer '+sessionStorage.getItem('engineer-token')}}).then(r=>r.json()));
     assert.equal(before.status.pendingBuffers,false);assert.equal(after.status.pendingBuffers,false);assert.deepEqual(after.document,before.document);
     (report.reviewAdmissionRetries??=[]).push({tool,outcome:receipt.outcome,busyAfter:after.status.busy,sourceUnchanged:true});

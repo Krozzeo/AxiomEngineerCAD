@@ -25,6 +25,7 @@ export const browserScenarios = [
   ['assembly-acceptance', 'e4-m6', 'verifyE4M6UI', 'e4-m6-bracket-assembly', 'E4.M6 Bracket Assembly'],
   ['assembly-analysis', 'e4-m5', 'verifyE4M5UI', 'e4-m5-assembly-analysis', 'E4.M5 Assembly Analysis and Versions'],
   ['version-lifecycle', 'e4-m5-lifecycle', 'verifyE4M5Lifecycle', 'e4-m5-assembly-analysis', 'E4.M5 Assembly Analysis and Versions'],
+  ['review', 'review', 'verifyReviewUI', 'e0-m5-review', 'E0.M5 Review Lab'],
   ['startup', 'startup', 'verifyStartupRecovery'],
 ].map(([id, module, entry, fixtureId, fixtureName]) => ({
   id, module: `./browser-${module}.mjs`, entry,
