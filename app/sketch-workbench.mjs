@@ -636,7 +636,7 @@ createSelectionMenu({canvas,menu:modelMenu,status,enabled:()=>!busy&&!dimensionU
  if(!current){await v.selectId(item.pick.selectionId,item.pick.kind,item.pick);return;}
  if(item.ref){choose(item.ref);return;}
  const source=await sourceAt({clientX:lastContextPosition[0],clientY:lastContextPosition[1]},item.pick);
- if(converter.active){if(source)converter.pick(source.target,item.pick.selectionId);return;}
+ if(converter.active){if(source)converter.pick(source.target,item.pick.selectionId,{toggle:false});return;}
  const ref=source?externalRefs.resolve(source.target,item.pick.componentRole):null;
  if(ref){choose(ref);return;}
  choose(null,{clearModel:false});await v.selectId(item.pick.selectionId,item.pick.kind,item.pick);inspector.hidden=true;document.querySelector('.proof-inspector').hidden=false;
