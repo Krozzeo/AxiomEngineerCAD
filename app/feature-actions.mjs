@@ -75,14 +75,18 @@ let deleteSourceSelection=null;window.addEventListener('engineer-feature-selecte
 document.addEventListener('keydown',run(async event=>{if(editing?.fields)return;if(event.key!=='Delete'||event.target.closest?.('input,textarea,select,[contenteditable=true]'))return;const sketch=window.engineerSketch;if(sketch?.view()?.selected){event.preventDefault();return sketch.removeSelection();}if(deleteSourceSelection){event.preventDefault();await deleteSource(deleteSourceSelection);deleteSourceSelection=null;}}));
 
 const previewRequestsInFlight=previewRequests();
-let previewTimer=null,previewSequence=0,previewChain=Promise.resolve();
-window.engineerOperationPreviewState=()=>({pending:previewRequestsInFlight.pending,closing:previewRequestsInFlight.closing,sequence:previewSequence,operationBusy,operationStarting,pendingSelections:pendingConstructionPicks.length});
+let previewTimer=null,previewSequence=0,previewChain=Promise.resolve(),previewRetirement=null;
+window.engineerOperationPreviewState=()=>({pending:previewRequestsInFlight.pending,closing:previewRequestsInFlight.closing,sequence:previewSequence,operationBusy,operationStarting,pendingSelections:pendingConstructionPicks.length,retirement:previewRetirement});
  async function retirePreview(){
-  let state=await api('proof/status');if(state.job?.state!=='running')return;
-  const id=state.job.id;if(state.job.previewHash)await api('proof/cancel',{operationId:crypto.randomUUID()});
-  for(let i=0;i<300;i++){state=await api('proof/status');if(state.job?.id!==id||state.job.state!=='running')return;await new Promise(resolve=>setTimeout(resolve,16));}
-  throw Error('The previous preview is still stopping. Try updating Depth again.');
+  const retirement={phase:'status',startedAt:Date.now(),jobId:null,polls:0};previewRetirement=retirement;
+  try{
+   let state=await api('proof/status');if(state.job?.state!=='running')return;
+   const id=state.job.id;retirement.jobId=id;if(state.job.previewHash){retirement.phase='cancel';await api('proof/cancel',{operationId:crypto.randomUUID()});}
+   retirement.phase='settle';for(let i=0;i<300;i++){retirement.polls=i;state=await api('proof/status');if(state.job?.id!==id||state.job.state!=='running')return;await new Promise(resolve=>setTimeout(resolve,16));}
+   throw Error('The previous preview is still stopping. Try updating Depth again.');
+  }finally{if(previewRetirement===retirement)previewRetirement=null;}
  }
+
  async function stopOperationPreview(){clearTimeout(previewTimer);previewSequence++;return previewRequestsInFlight.settle(retirePreview);}
  function operationInput({draft=false,preview=false}={}){
  const fields=editing.fields.read({draft,preview});

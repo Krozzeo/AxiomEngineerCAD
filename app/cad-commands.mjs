@@ -3,9 +3,11 @@ if(typeof window!=='undefined')for(const event of ['engineer-document-changed','
 export async function api(path,data){
  if(data)pendingReads.clear();
  if(data&&window.engineerMotionStaged&&!path.startsWith('proof/')&&!(path==='workspace/action'&&['motion-stage','motion-commit','motion-discard'].includes(data.action))&&!(path==='cad/invoke'&&data.effectClass==='ReadOnly')&&!['buffer','ui/layout/save','workspace/visibility/save'].includes(path)){const changed=await window.engineerFlushMotion?.();if(changed){data={...data};for(const key of ['expectedRevision','expectedDocumentRevision'])if(data[key]===changed.beforeRevision)data[key]=changed.afterRevision;}}
- const key=JSON.stringify([window.engineerWorkspace?.contextId,window.engineerWorkspace?.activeDocumentId,path]);if(!data&&pendingReads.has(key))return pendingReads.get(key);
+ // Preview cancellation must not wait behind a stalled background status poll.
+ const shareRead=!data&&!/^proof\/status(?:\?|$)/.test(path);
+ const key=JSON.stringify([window.engineerWorkspace?.contextId,window.engineerWorkspace?.activeDocumentId,path]);if(shareRead&&pendingReads.has(key))return pendingReads.get(key);
  const request=(async()=>{try{const r=await fetch('/v1/'+path,{method:data?'POST':'GET',headers:{Authorization:'Bearer '+sessionStorage.getItem('engineer-token'),...(data?{'Content-Type':'application/json'}:{})},body:data?JSON.stringify(data):undefined}),value=await r.json();if(!r.ok)throw Error(value.code+': '+value.message);return value;}finally{if(data)pendingReads.clear();}})();
- if(!data){pendingReads.set(key,request);const clear=()=>{if(pendingReads.get(key)===request)pendingReads.delete(key);};request.then(clear,clear);}return request;
+ if(shareRead){pendingReads.set(key,request);const clear=()=>{if(pendingReads.get(key)===request)pendingReads.delete(key);};request.then(clear,clear);}return request;
 }
 let catalog;
 export async function context(){const {effects,...c}=await api('cad/context');return c;}
