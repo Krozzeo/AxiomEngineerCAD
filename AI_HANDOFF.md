@@ -1,11 +1,46 @@
-# Engineer handoff — E3.M5 STEP / 0.3.11 candidate
+# E5.M1 current work — 2026-11-30
 
-Current batch: **0.3.13 / E3 closure corrections**. Owner explicitly authorized corrected stable integration into main, followed by E4.M1. Import/Export are Right dock panels; missing STEP units require an explicit retained source-unit choice, valid spaced metadata is recognized; positive finite material density accepts integers/fractions with English validation; Navigation is in the View ribbon. Read docs/E3_M6_PRODUCTION.md. Exact-head PR/main CI, stable publication and real public installation remain delivery gates; none are claimed by this source update. E4.M1 has not yet been implemented.
+E4.M6 / 0.4.7 delivered and E4 closed by the owner on 2026-11-30. Exact-head Windows/Linux430 native tests each + full acceptance passed (46428079721); immutable experimental publication46431944294 and actual Platform0.1.13 public installation passed on Chrome158/NVIDIA GTX1650,619 packaged sources matched. Main/stable remains0.3.13.
 
-Previous batch: **0.3.11 / E3.M5 STEP interoperability**, plus the standalone Bottom Dependencies panel driven by Parameter Manager selection. E3.M4/0.3.10 was delivered publicly and accepted by the owner. Read [M5 scope and demo checks](docs/E3_M5_INTEROPERABILITY.md). Complete exact-head acceptance/public installation are required; owner M5 acceptance is pending. Main/stable remain 0.2.6.
+E5.M1 /0.5.0 candidate on engineer/e5-m1-drawing-sheets. Read docs/E5_M1_DRAWING_SHEETS.md and ADR035; full owner notes retained. Owner confirmed original staging: M1 sheets/views, M2 sections/details/annotations/drawing-view sketches, M3 tables/BOM/balloons. Eight focused native cases, real Drawing/custom-camera/save-reload plus legacy exact-PDF neighbors and independent multi-page PDF passed. A wide local browser run had a historical held-preview cancellation stall; its full affected scenario passed in isolation. Full exact-head M1 delivery gates remain pending. Do not claim completed E5 or publish before exact-head complete acceptance and actual public hardware installation.
+
+## Previous milestone record
+
+# Current: E4.M6 /0.4.7 candidate
+
+Current candidate **0.4.7 / E4.M6**, branch engineer/e4-m6-analysis-measure. Read E4_M6_ASSEMBLY_ACCEPTANCE.md, ADR034 and retained November29 request. M5 validation finished: exact-head Windows/Linux411 native each, complete browser/PDF/36 STEP/performance, public Platform0.1.13 install/Chrome157/NVIDIA GTX1650;599 packaged source files matched. Immutable0.4.6/PR29 release and hash are in PROJECT_STATE. Main/stable0.3.13 unchanged.
+
+M6 adds native Measure and scoped Analyze/COM/export, nested bracket+200-pin acceptance fixtures, common version menus and save/selection corrections. Exact closure/proof caches, principal-datum fast resolution, independent solver islands, warm workers, async thumbnail computation and GPU selection/pose buffers target measured cost. Modern sketches ±1,000,000 mm; created-plane external support preserves its dependency; camera-relative rendering and scene-sized depth allow0.0001 mm zoom far from origin. Exact CAD/solvers remain CPU double precision. No universal convergence/performance parity claim.
+
+Focused native/browser evidence passed; complete frozen exact-head Windows/Linux acceptance, immutable publication and actual public physical-GPU installation are pending. Do not claim delivery or move to E5 before those gates and owner review. Start npm run context and a selective verify plan; full acceptance is mandatory once frozen. Master0.3 affected E4.M6 scope reviewed and hash updated for explicit owner changes. Keep identities, immutable history, revision/source checks, atomic rollback and human AI Apply. Platform owns lifecycle/credentials/AI review; Engineer owns CAD.
+
+Affected map: assembly/{measure,max-distance,analysis,native,solver}; workspace/{acceptance-demo,session,thumbnail,version-bindings}; native/verify; app/{measure,analysis-overlay,assembly-stage,component-visibility,component-versions,gpu-view,model-index,cad-camera}; sketch/external-verify. Focused e4-m6 tests and browser assembly-acceptance/scale/lifecycle. Frozen delivery facts stay outside the accepted commit.
+
+Historical implementation records follow. Their pending gates are historical, not current M5 delivery status.
+
+# Current: E4.M5 /0.4.6 candidate
+
+Owner authorized full M5 and Main-series/Manager/Parameter Manager/Insert/constraint/save changes. Read docs/E4_M5_ASSEMBLY_ANALYSIS.md, ADR033 and docs/requests/E4_M5_OWNER_CHANGES_2026_11_24.md. Focused native and actual Chrome/NVIDIA UI paths cover save points, per-instance versions, exact analysis, lost-reference choices, deletion notices, mate toggles and insertion. Complete final exact-head acceptance/public installation remains pending. Main/stable0.3.13 unchanged.
+
+Latest follows Main; Pinned selects any retained version. Old branch/publication objects remain compatibility data. New M5 bindings and diagnostic mates are explicit profiles. Review source integrity, pending decisions, save/reopen and GPU evidence; never claim software rendering as physical proof. Detailed measured development logs are ignored under .axiom. Last delivered0.4.5 is0353c31565fdc14509978d993e95c1873c5a04db, PR28, acceptance45297135286/publication45299778228; see PROJECT_STATE.
+
+Historical implementation records follow and do not describe the current candidate gates.
+
+# Current: E4.M4 /0.4.5 candidate
+
+Owner authorized published versions/Latest/Pinned and assembly corrections, and selected grouped motion sessions. See [M4 scope/demo](docs/E4_M4_VERSIONS.md), ADR032, the request map and docs/PROJECT_STATE.json. Branch `engineer/e4-m4-versioned-assemblies` includes the selective verification tooling. Motion stages privately and confirms one revision/Undo entry; native validation remains authoritative. GPU rigid buffers and a reduced worker solve address measured preview cost. Published updates preserve Pinned/historical closures and block lost/conflicting native mates.
+
+Focused domain and actual Chrome/NVIDIA UI checks passed, including direct dragging, Mate/trees, publication, policy preview/Apply and renderer recovery. Full exact-head Windows/Linux acceptance and immutable public installation remain mandatory and are not yet claimed. Last delivered CAD0.4.4 is `863daea5c96f165c917914fa3124f387e613fba3` (PR26, acceptance45240534757, publication45243129752). Main/stable0.3.13 unchanged.
+
+Historical implementation notes follow; their pending gates describe those earlier candidates, not the current delivery.
+
+# Engineer handoff — E4.M1 component hierarchy development
+
+Historical0.4.2 implementation record: **0.4.2 / E4.M1 workspace interaction refinements**, branch `engineer/workspace-interactions`, based on delivered 0.4.1 (PR23, `91fe145548511ae03c1edf1f7dcd2980da2012fc`). Scope and verification are in [workspace interaction notes](docs/WORKSPACE_INTERACTIONS_0_4_2.md). Focused domain and actual Chrome/NVIDIA workspace checks passed. The candidate is frozen for complete exact-head Windows/Linux CI and actual public installation; neither gate is claimed complete here. This is an owner-requested M1 refinement, not E4.M2 or a stable merge. Main/stable remains0.3.13.
+Previous batch: **0.3.11 / E3.M5 STEP interoperability**, plus the standalone Bottom Dependencies panel driven by Parameter Manager selection. E3.M4/0.3.10 was delivered publicly and accepted by the owner. Read [M5 scope and demo checks](docs/E3_M5_INTEROPERABILITY.md). Complete exact-head acceptance/public installation are required; owner M5 acceptance is pending. At that historical delivery, main/stable were 0.2.6.
 
 
-0.3.9 was publicly installed and verified at 2bab5cdb3ce89cbe32001dbe6ad1478a41cd89cb. The owner requested M4 with functions, chamfer modes and selection-table feedback. Read docs/E3_M4_DEPENDENCIES.md for semantics, compatibility, tests and manual checks. Main/stable remain 0.2.6.
+0.3.9 was publicly installed and verified at 2bab5cdb3ce89cbe32001dbe6ad1478a41cd89cb. The owner requested M4 with functions, chamfer modes and selection-table feedback. Read docs/E3_M4_DEPENDENCIES.md for semantics, compatibility, tests and manual checks. At that historical delivery, main/stable were 0.2.6.
 
 Start with `npm run context`, AGENTS.md, [compact context](docs/PROJECT_CONTEXT.md) and the [integration notes](docs/PRE_E3_ASSISTANT.md). Read docs/E3_M5_INTEROPERABILITY.md for the current batch. E3.M2 construction remains a retained regression fixture.
 
