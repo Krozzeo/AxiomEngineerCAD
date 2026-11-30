@@ -1,24 +1,26 @@
-import {waitEditorIdle} from './browser-support.mjs';
+import {waitEditorIdle,saveAndWait} from './browser-support.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
 export async function verifyReviewUI({hub,context,host,evidence,observe,report}){
   const name='E0.M5 Review Lab',entry=host.manager.catalog().recents.find(p=>p.name===name);assert.ok(entry);
-  const open=async()=>{const row=hub.locator('#project-rows tr').filter({hasText:name});await row.getByRole('button',{name:'Open '+name,exact:true}).click();await row.getByText('Active · saved',{exact:true}).waitFor();const sid=await row.getAttribute('data-session-id'),session=host.manager.catalog().sessions.find(s=>s.sessionId===sid),page=await context.newPage();observe(page);await page.goto((session.editorUrl).replace('/#','/?workspace=labs#'));await waitEditorIdle(page);await page.locator('#review-lab > summary').click();await page.locator('#review-feature option[value="feature-geometry"]').waitFor({state:'attached'});return {row,session,page};};
-  const save=async(p,revision)=>{await p.waitForFunction(r=>document.querySelector('#revision').textContent===String(r),revision);const r=p.waitForResponse(r=>r.url().endsWith('/v1/save'));await p.locator('#save').click();const response=await r;assert.equal(response.status(),200,await response.text());};
+  // This retained review fixture contains cached external occurrences, whose scene is explicitly unsupported.
+  // Start and drain the real initial display job before submitting a mutation; a blank idle interval during module startup is not readiness.
+  const open=async()=>{const row=hub.locator('#project-rows tr').filter({hasText:name});await row.getByRole('button',{name:'Open '+name,exact:true}).click();await row.getByText('Active · saved',{exact:true}).waitFor();const sid=await row.getAttribute('data-session-id'),session=host.manager.catalog().sessions.find(s=>s.sessionId===sid),page=await context.newPage();observe(page);await page.goto((session.editorUrl).replace('/#','/?workspace=labs#'));await waitEditorIdle(page);await page.evaluate(()=>window.engineerViewport.build({reuseCurrent:true}));await waitEditorIdle(page);const initialProof=await page.evaluate(async()=>fetch('/v1/proof/status',{headers:{Authorization:'Bearer '+sessionStorage.getItem('engineer-token')}}).then(r=>r.json()));assert.ok(initialProof.job&&['completed','failed'].includes(initialProof.job.state),JSON.stringify(initialProof));if(initialProof.job.state==='failed'){assert.equal(initialProof.job.error.code,'UnsupportedCapability');assert.match(initialProof.job.error.message,/cached external\/nested scenes/);} await page.locator('#review-lab > summary').click();await page.locator('#review-feature option[value="feature-geometry"]').waitFor({state:'attached'});return {row,session,page};};
+  const save=async(p,revision)=>{await p.waitForFunction(r=>document.querySelector('#revision').textContent===String(r),revision);await saveAndWait(p);};
   let item=await open(),p=item.page;const before=await readFile(entry.path);
   const jobAction=async(button,tool,text)=>{
-   let value,receipt;
+   let value,receipt;const retryAdmission=tool==='geometry.measure'||button==='review-script'||button==='review-validate'||button==='review-manual';
    for(let attempt=0;attempt<3;attempt++){
     await waitEditorIdle(p);
-    const before=tool==='geometry.measure'?await p.evaluate(async()=>fetch('/v1/document',{headers:{Authorization:'Bearer '+sessionStorage.getItem('engineer-token')}}).then(r=>r.json())):null;
+    const before=retryAdmission?await p.evaluate(async()=>fetch('/v1/document',{headers:{Authorization:'Bearer '+sessionStorage.getItem('engineer-token')}}).then(r=>r.json())):null;
     const pending=p.waitForResponse(r=>/\/v1\/cad\/(agent\/)?invoke$/.test(r.url())&&r.request().postDataJSON()?.toolName==='cad.'+tool+'.v1');
     await p.locator('#'+button).click();value=await(await pending).json();receipt=value.receipt;
-    if(receipt?.outcome!=='rejected'||tool!=='geometry.measure'||receipt.error?.code!=='ResourceLimit'||receipt.error.message!=='Apply pending fields and finish/cancel active work first.')break;
+    if(receipt?.outcome!=='rejected'||!retryAdmission||receipt.error?.code!=='ResourceLimit'||receipt.error.message!=='Apply pending fields and finish/cancel active work first.')break;
     // A readiness check and admission are separate requests. A real model build
-    // may start between them. Only this explicitly rejected read may be retried;
-    // accepted work and mutations are never replayed.
+    // may start between them. Only an explicitly rejected admission may be retried after proving the document unchanged;
+    // accepted jobs and successful mutations are never replayed.
     const after=await p.evaluate(async()=>fetch('/v1/document',{headers:{Authorization:'Bearer '+sessionStorage.getItem('engineer-token')}}).then(r=>r.json()));
     assert.equal(before.status.pendingBuffers,false);assert.equal(after.status.pendingBuffers,false);assert.deepEqual(after.document,before.document);
     (report.reviewAdmissionRetries??=[]).push({tool,outcome:receipt.outcome,busyAfter:after.status.busy,sourceUnchanged:true});
