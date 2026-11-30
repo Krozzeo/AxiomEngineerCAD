@@ -1,3 +1,4 @@
+import {previewControlJSON} from './preview-control.mjs';
 const pendingReads=new Map();
 if(typeof window!=='undefined')for(const event of ['engineer-document-changed','engineer-workspace-activated'])window.addEventListener(event,()=>pendingReads.clear());
 export async function api(path,data){
@@ -6,7 +7,7 @@ export async function api(path,data){
  // Preview cancellation must not wait behind a stalled background status poll.
  const shareRead=!data&&!/^proof\/status(?:\?|$)/.test(path);
  const key=JSON.stringify([window.engineerWorkspace?.contextId,window.engineerWorkspace?.activeDocumentId,path]);if(shareRead&&pendingReads.has(key))return pendingReads.get(key);
- const request=(async()=>{try{const r=await fetch('/v1/'+path,{method:data?'POST':'GET',headers:{Authorization:'Bearer '+sessionStorage.getItem('engineer-token'),...(data?{'Content-Type':'application/json'}:{})},body:data?JSON.stringify(data):undefined}),value=await r.json();if(!r.ok)throw Error(value.code+': '+value.message);return value;}finally{if(data)pendingReads.clear();}})();
+ const request=(async()=>{try{const options={method:data?'POST':'GET',headers:{Authorization:'Bearer '+sessionStorage.getItem('engineer-token'),...(data?{'Content-Type':'application/json'}:{})},body:data?JSON.stringify(data):undefined},control=!data&&/^proof\/status(?:\?|$)/.test(path),result=control?await previewControlJSON('/v1/'+path,options):null,r=control?result.response:await fetch('/v1/'+path,options),value=control?result.value:await r.json();if(!r.ok)throw Error(value.code+': '+value.message);return value;}finally{if(data)pendingReads.clear();}})();
  if(shareRead){pendingReads.set(key,request);const clear=()=>{if(pendingReads.get(key)===request)pendingReads.delete(key);};request.then(clear,clear);}return request;
 }
 let catalog;
