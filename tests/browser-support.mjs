@@ -16,15 +16,18 @@ export async function createFirstPart(page,name){
 // Version refresh/acknowledgement can advance the document while a view is building.
 // Compare against the live revision instead of capturing a superseded revision once.
 export async function waitCurrentViewport(page){
+ const deadline=Date.now()+30000;
  await waitEditorIdle(page);
- await page.waitForFunction(async()=>{
+ while(Date.now()<deadline){const ready=await page.evaluate(async()=>{
   const state=window.engineerComponentVersionState?.();
   if(window.engineerWorkspaceTransition||state?.busy||state?.loading||state?.draft)return false;
   try{const {api}=await import('/cad-commands.mjs'),doc=(await api('document')).document,v=window.engineerViewport;
    const settled=window.engineerComponentVersionState?.();
-   return !window.engineerWorkspaceTransition&&!settled?.busy&&!settled?.loading&&!settled?.draft&&doc.documentId===window.engineerWorkspace?.activeDocumentId&&v?.proof?.revision===doc.revision&&v.presentedManifest===v.proof.manifestId&&!v.requestState.job;
+   const ready=!window.engineerWorkspaceTransition&&!settled?.busy&&!settled?.loading&&!settled?.draft&&doc.documentId===window.engineerWorkspace?.activeDocumentId&&v?.proof?.revision===doc.revision&&v.presentedManifest===v.proof.manifestId&&!v.requestState.job&&v.renderer.presentedFrame?.scene===v.renderer.scene&&v.renderer.presentedFrame.width===v.renderer.canvas.width&&v.renderer.presentedFrame.height===v.renderer.canvas.height&&!v.renderer.animating;
+   window.__engineerViewportReadiness={sequence:(window.__engineerViewportReadiness?.sequence??0)+1,ready,frameCurrent:v?.renderer.presentedFrame?.scene===v?.renderer.scene};return ready;
   }catch(error){if(error.name==='AbortError')return false;throw error;}
- });
+ });if(ready)return;await page.waitForTimeout(25);}
+ throw Error('The current document has no coherent presented viewport frame.');
 }
 
 // A successful save response precedes the automatic rebuild. Positive UI flows
