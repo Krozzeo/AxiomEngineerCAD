@@ -103,7 +103,7 @@ export async function verifyFeatureConstructionUI({context,host,observe,evidence
   assert.deepEqual(await sketchDocument(page),beforeInvalid,'A rejected queued entity must preserve the last confirmed document.');
   await page.locator('#edit-sketch-exit').click();await sketchSettled(page);
   await page.locator('.ribbon-tabs').getByRole('tab',{name:'Features',exact:true}).click();
-  await page.locator('#cad-feature-mirror').click();await page.locator('#cad-cancel-feature').click();await page.locator('#feature-operation-editor').waitFor({state:'hidden'});
+  await page.locator('#cad-feature-mirror').click();await page.locator('#cancel-current-operation').click();await page.locator('#feature-operation-editor').waitFor({state:'hidden'});
   assert.equal(await page.locator('#cad-feature-mirror').getAttribute('aria-pressed'),'false');
   await volume(14144);
   if(evidence)await page.screenshot({path:join(evidence,'feature-construction.png')});

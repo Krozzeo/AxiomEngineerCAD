@@ -1,3 +1,7 @@
+E5.M2 /0.5.1 candidate: implementation and focused evidence complete. See docs/E5_M2_DRAWING_ANNOTATIONS.md for current scope,18 native cases and real UI paths. Exact-head full CI, immutable publication and public physical-GPU installation remain pending; do not claim delivery before those gates. Prior records below are historical.
+
+Current update (2026-12-01): E5.M1/0.5.0 was delivered and publicly installed; final evidence is in PR31 and PROJECT_STATE. E5.M2/0.5.1 is in progress on engineer/e5-m2-drawing-annotations. See docs/E5_M2_DRAWING_ANNOTATIONS.md and ADR036. M2 is not delivered or fully accepted; older candidate/pending descriptions below are historical.
+
 # E5.M1 current work — 2026-11-30
 
 E4.M6 / 0.4.7 delivered and E4 closed by the owner on 2026-11-30. Exact-head Windows/Linux430 native tests each + full acceptance passed (46428079721); immutable experimental publication46431944294 and actual Platform0.1.13 public installation passed on Chrome158/NVIDIA GTX1650,619 packaged sources matched. Main/stable remains0.3.13.

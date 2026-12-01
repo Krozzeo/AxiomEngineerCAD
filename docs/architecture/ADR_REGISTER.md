@@ -76,3 +76,5 @@ References: [Master §21](../../MASTER_DESIGN.md#21-risks-experiments-and-archit
 - [ADR034 — Exact measurement and assembly scale](ADR-034-ASSEMBLY-MEASURE-AND-SCALE.md): E4.M6 native witnesses, created-plane support, measured caches/islands and GPU presentation.
 
 - [ADR035 — Drawing sheets and projections](ADR-035-DRAWING-SHEETS-AND-PROJECTIONS.md): version-owned sheets, exact assembly HLR and shared drawing operation UI.
+
+- [ADR036 — Associative drawing annotations](ADR-036-ASSOCIATIVE-DRAWING-ANNOTATIONS.md): exact cuts/details, proven projection references, shared native drafting sketches and vector output.

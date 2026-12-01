@@ -42,4 +42,4 @@ Object.assign(paths,{hand:'M6 12V6a2 2 0 0 1 4 0v5-8a2 2 0 0 1 4 0v8-6a2 2 0 0 1
 
 Object.assign(paths,{reverse:'M3 7h16m-4-4 4 4-4 4M21 17H5m4-4-4 4 4 4'});
 
-Object.assign(paths,{'measure-min':'M3 4v16M21 4v16M3 12h18m-4-4 4 4-4 4M7 8l-4 4 4 4','measure-max':'M7 4v16M17 4v16M2 12h20M3 9l-3 3 3 3m18-6 3 3-3 3','measure-center':'M8 12a4 4 0 1 0-8 0 4 4 0 0 0 8 0m16 0a4 4 0 1 0-8 0 4 4 0 0 0 8 0M4 12h16M4 9v6m16-6v6','measure-angle':'M3 20h18M3 20 17 3M11 20a8 8 0 0 0-3-6'});
+Object.assign(paths,{'ruler':'M3 16 16 3l5 5L8 21zM6 13l3 3m0-6 3 3m0-6 3 3m0-6 3 3','sheet':'M4 3h3v15H4a2 2 0 0 0 0 4h17V5H7M10 8h6m-6 3h4m-4 7h8v2h-8zM17 10l1-1 2 1v2l-2 1-1-1z','measure-min':'M3 4v16M21 4v16M3 12h18m-4-4 4 4-4 4M7 8l-4 4 4 4','measure-max':'M7 4v16M17 4v16M2 12h20M3 9l-3 3 3 3m18-6 3 3-3 3','measure-center':'M8 12a4 4 0 1 0-8 0 4 4 0 0 0 8 0m16 0a4 4 0 1 0-8 0 4 4 0 0 0 8 0M4 12h16M4 9v6m16-6v6','measure-angle':'M3 20h18M3 20 17 3M11 20a8 8 0 0 0-3-6'});

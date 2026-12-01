@@ -7,7 +7,7 @@ export async function verifyFeatureRefinementsUI({context,host,observe,evidence,
  const entry=host.manager.catalog().recents.find(p=>p.name==='E3.M2 Feature Construction');assert.ok(entry);
  const session=await host.manager.execute({operationId:crypto.randomUUID(),action:'open',productId:entry.productId,path:entry.path});
  const page=await context.newPage();observe(page);page.setDefaultTimeout(30000);
- const form=page.locator('#feature-operation-form'),apply=form.getByRole('button',{name:'Apply',exact:true}),cancel=page.locator('#cad-cancel-feature');
+ const form=page.locator('#feature-operation-form'),apply=form.getByRole('button',{name:'Apply',exact:true}),cancel=page.locator('#cancel-current-operation');
  const table=name=>form.locator('.operation-selection').filter({has:page.getByRole('table',{name,exact:true})});
  const mode=(side,name)=>form.locator('[data-limit-side='+side+']').getByRole('button',{name,exact:true});
  const number=async(side,value)=>{const field=page.locator(side==='start'?'#extrusion-start-value':'#extrusion-depth-value');await field.fill(String(value));await field.press('Enter');};

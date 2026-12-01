@@ -11,7 +11,7 @@ window.engineerBindWorkspace=value=>{scope=value;window.engineerWorkspace=value;
 if(workspace)window.fetch=async(input,options={})=>{
  const url=new URL(typeof input==='string'||input instanceof URL?input:input.url,location.href);
  if(url.origin!==location.origin||!url.pathname.startsWith('/v1/'))return originalFetch(input,options);
- const isSwitch=url.pathname==='/v1/workspace/action'&&['open','activate','close','edit-component','exit-component','create'].includes(JSON.parse(options.body??'{}').action);
+ const isSwitch=url.pathname==='/v1/workspace/action'&&['open','activate','close','edit-component','open-component','exit-component','create'].includes(JSON.parse(options.body??'{}').action);
  if(isSwitch&&!transition){transition=new Promise(resolve=>{releaseTransition=resolve;});for(const controller of reads)controller.abort();}
  const requestedEpoch=scopeEpoch;if(transition&&!isSwitch){await transition;if(requestedEpoch!==scopeEpoch)throw new DOMException("The active CAD context changed.","AbortError");}
  const controller=options.method!=='POST'?new AbortController():null;
@@ -40,7 +40,7 @@ document.body.dataset.editorLoading='sketch-workbench.mjs';await import('/sketch
 document.body.dataset.editorLoading='presentation.mjs';await import('/presentation.mjs');
 document.body.dataset.editorLoading='parameter-manager.mjs';await import('/parameter-manager.mjs');
 
-document.body.dataset.editorLoading='drawing-workbench.mjs';await import('/drawing-workbench.mjs');
+document.body.dataset.editorLoading='drawing-workbench.mjs';await import('/drawing-workbench.mjs');await import('/operation-cancel.mjs');
  document.body.dataset.editorReady='true';delete document.body.dataset.editorLoading;if(!document.body.classList.contains('separated-panel'))document.body.inert=false;
 }catch(error){
  document.body.dataset.editorReady='false';document.body.inert=false;

@@ -20,7 +20,7 @@ featureActions.innerHTML='<button type="submit">Apply</button><button type="butt
 let editing=null,historyBusy=false,operationBusy=false,operationStarting=false,constructionKind=null,carriedSelections=null,pendingConstructionPicks=[],startingSelection=null;
 window.engineerFeatureConstruction=()=>!!editing||operationStarting||operationBusy;
 window.engineerOperationAcceptsId=id=>{if(operationStarting||!editing?.fields)return true;const target=v.entities().find(e=>e.id===id);return !!target&&editing.fields.accepts(target);};
-async function startFeature(kind,action,{toggle=false}={}){window.engineerCancelAssembly?.();window.engineerCancelMate?.();
+async function startFeature(kind,action,{toggle=false}={}){await window.engineerBeginOperation?.('feature');window.engineerCancelAssembly?.();window.engineerCancelMate?.();
  if(operationBusy||operationStarting)return;
  if(window.engineerSketch?.operationActive)throw Error('Finish the sketch operation before starting a feature.');
  operationStarting=true;editor.inert=true;editor.setAttribute('aria-busy','true');pendingConstructionPicks=[];startingSelection={sourceId:window.engineerSketch?.view()?.id??v.selection?.producerId??deleteSourceSelection?.id,target:v.selection??deleteSourceSelection};
@@ -203,7 +203,7 @@ featureButtons.push(...[['fillet','Fillet','fillet'],['chamfer','Chamfer','chamf
  const b=document.createElement('button');b.type='button';b.id=kind==='extrude'?'cad-extrude-sketch':'cad-feature-'+kind;b.dataset.featureKind=kind;b.dataset.commandSize=['extrude','revolve'].includes(kind)?'large':'medium';b.innerHTML=icon(glyph)+'<span>'+title+'</span>';
  b.onclick=run(()=>startFeature(kind,()=>['plane','axis','coordinate'].includes(kind)?beginReference(kind):beginFeature(kind,title),{toggle:true}));return b;
 }));
-const cancelFeature=document.createElement('button');cancelFeature.type='button';cancelFeature.id='cad-cancel-feature';cancelFeature.dataset.commandSize='large';cancelFeature.disabled=true;cancelFeature.innerHTML=icon('close')+'<span>Cancel feature</span>';cancelFeature.onclick=run(closeFeature);
+const cancelFeature=document.createElement('button');cancelFeature.type='button';cancelFeature.id='cad-cancel-feature';cancelFeature.dataset.commandSize='large';cancelFeature.disabled=true;cancelFeature.innerHTML=icon('close')+'<span>Cancel feature</span>';cancelFeature.onclick=run(closeFeature);cancelFeature.hidden=true;
 $('proof-build').innerHTML=icon('feature')+'<span>Build from model</span>';$('proof-cancel').innerHTML=icon('close')+'<span>Cancel build</span>';
 const buildColumn=commandColumn(['proof-build','proof-cancel','proof-source'].map(id=>$(id)?.closest('label')??$(id)));
 buildColumn.classList.add('feature-build-column');const sourceLabel=buildColumn.querySelector('#proof-source')?.closest('label');sourceLabel?.insertAdjacentHTML('afterbegin',icon('history'));sourceLabel?.setAttribute('data-command-size','medium');

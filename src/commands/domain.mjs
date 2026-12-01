@@ -1,3 +1,5 @@
+import {drawingSketchCommand} from '../drawing/sketch.mjs';
+import {registry as drawingToolRegistry} from './catalog.mjs';
 import {sheetCommand} from '../drawing/sheets.mjs';
 import {definitionContent} from '../components/context.mjs';
 import * as components from '../components/hierarchy.mjs';
@@ -39,6 +41,7 @@ export function command(value,name,input){
 function commandInContext(value,name,input){check(value.formatVersion===1,'IncompatibleVersion','Open/convert a native v1 study first.');if(name==='cad.drawing.reconstruct.v1')return reconstruct(value,input.svg);
  const next=structuredClone(value);
   if(name==='cad.drawing.settings.set.v1')next.native.graph.drawingPreferences={projection:input.projection};
+  else if(name==='cad.drawing.sketch.change.v1')drawingSketchCommand(next,input,(name,args)=>drawingToolRegistry.validate(name,args));
   else if(name.startsWith('cad.drawing.sheet.'))sheetCommand(next,name,input);
   else if(name==='cad.drawing.layout.set.v1'){
     const graph=next.native.graph,producer=graph.features.find(f=>f.id===input.producerId);

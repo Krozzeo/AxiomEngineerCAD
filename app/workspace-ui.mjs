@@ -39,7 +39,7 @@ export function mountWorkspace({document,dock,projectPanel,versionPanel,header,m
   await window.engineerRefreshSources?.();if(epoch!==rebindEpoch)return;await refresh();
   }catch(error){if(epoch===rebindEpoch)throw error;}finally{transitionCount--;window.engineerWorkspaceTransition=transitionCount>0;for(const node of locks){const lease=inertLocks.get(node);if(--lease.count===0){node.inert=lease.inert;inertLocks.delete(node);}}}
  }
- window.engineerActivateWorkspace=rebind;
+ window.engineerActivateWorkspace=rebind;window.engineerOpenComponent=async path=>{await prepareSwitch();const doc=(await api('document')).document;await rebind(await action({action:'open-component',path,documentId:doc.documentId}));};
  async function prepareSwitch(){if(window.engineerSketch?.view())await window.engineerSketch.exit();if(window.engineerSketch?.operationActive)document.getElementById('new-sketch-cancel')?.click();window.engineerCancelAssembly?.();await window.engineerCancelFeature?.();}
  async function activate(file){
   requestedPart=file;if(switching)return;switching=true;

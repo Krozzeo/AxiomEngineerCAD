@@ -13,7 +13,7 @@ export async function verifyOperationUX({context,host,observe,evidence,report}){
  try{
   await open();await page.waitForFunction(()=>Math.abs((window.engineerViewport.proof?.exact?.volumeMm3??0)-14000)<1e-5);
   const form=page.locator('#feature-operation-form'),table=name=>form.locator('.operation-selection').filter({has:page.getByRole('table',{name,exact:true})});
-  const end=async()=>{await page.locator('#cad-cancel-feature').click();await page.locator('#feature-operation-editor').waitFor({state:'hidden'});await waitEditorIdle(page);};
+  const end=async()=>{await page.locator('#cancel-current-operation').click();await page.locator('#feature-operation-editor').waitFor({state:'hidden'});await waitEditorIdle(page);};
   const features=async()=>page.locator('.ribbon-tabs').getByRole('tab',{name:'Features',exact:true}).click();
   assert.equal(await page.locator('[data-coordinate-system=datum-origin]').getAttribute('open'),'');
   await features();

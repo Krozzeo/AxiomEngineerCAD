@@ -33,3 +33,12 @@
 .operation-selection tbody tr:hover{background:#28587d;color:#fff}
 
 .step-dialog{width:min(570px,90vw);max-height:90vh;overflow:auto;background:#122030;color:#e5edf6;border:1px solid #49617c;border-radius:6px;padding:20px}.step-dialog::backdrop{background:#0008}.step-dialog label{display:block;margin:12px 0}.step-dialog label input,.step-dialog label select{width:100%}.step-heading{display:flex;align-items:center;justify-content:space-between}.step-actions{display:flex;gap:8px;margin-top:16px}#step-translation{padding:10px;margin-top:12px;border:1px solid #34485e}#step-translation p{margin:5px 0}
+
+/* Construction owns the Inspector, including read-only analysis tools. */
+body:has(#assembly-measure:not([hidden])) .proof-inspector,body:has(#assembly-analysis:not([hidden])) .proof-inspector{display:none!important}
+#assembly-analysis .analysis-results td,#assembly-analysis .analysis-results th{padding:2px 4px!important;line-height:1.15;height:auto}
+#assembly-analysis .analysis-results tr.analysis-preselected{background:#64492c}
+#assembly-analysis .analysis-results tr.parameter-row-selected{background:#245675;outline:1px solid #76c9ee}
+.command-ribbon{position:relative;padding-right:76px}.universal-cancel{position:absolute;right:5px;bottom:5px;width:66px;height:66px}
+
+#assembly-analysis .operation-selection td{padding:2px 4px!important;line-height:1.15}#assembly-analysis .operation-selection tbody tr:hover{background:#64492c}

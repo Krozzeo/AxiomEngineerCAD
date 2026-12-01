@@ -1,4 +1,5 @@
-import {SHEET_SCHEMA,VIEW_SCHEMA} from '../drawing/sheets.mjs';
+import {DRAWING_SKETCH_COMMANDS} from '../drawing/sketch.mjs';
+import {SHEET_SCHEMA,VIEW_SCHEMA,SHEET_PATCH_SCHEMA} from '../drawing/sheets.mjs';
 import {extendedRelations} from '../sketch/relation-kinds.mjs';
 import {ToolRegistry,validate as validateSchema} from 'axiom-platform/tools';
 const string={type:'string',minLength:1,maxLength:96},integer={type:'integer',minimum:0,maximum:Number.MAX_SAFE_INTEGER};
@@ -86,6 +87,8 @@ export const DEFINITIONS=[
   define('drawing.settings.set',['MainMutation','LocalProposal'],object({projection:{type:'string',enum:['first-angle','third-angle']}}),'Set the default projection convention without changing existing projected views.'),
   define('drawing.view.read',['ReadOnly'],object({jobId:string,offset:integer,limit:{type:'integer',minimum:1,maximum:8192}},['jobId','offset']),'Read a bounded byte page of a completed exact drawing preview artifact.'),
   define('drawing.view.preview',['ReadOnly'],object({view:VIEW_SCHEMA}),'Generate an exact HLR view preview without mutating the sheet or model.'),
+  define('drawing.sketch.change',['MainMutation','LocalProposal'],object({drawingId:string,sketchId:string,command:{type:'string',enum:DRAWING_SKETCH_COMMANDS},inputs:{type:'object'}}),'Apply an existing validated parametric sketch command to a view-owned drafting sketch, preserving the solid model.'),
+  define('drawing.sheet.patch',['MainMutation','LocalProposal'],object({drawingId:string,patch:SHEET_PATCH_SCHEMA}),'Patch sheet/view/annotation fields atomically without resending unrelated drafting sketches. Retained geometry and source revisions are preserved.'),
   define('drawing.sheet.set',['MainMutation','LocalProposal'],object({drawingId:string,sheet:SHEET_SCHEMA}),'Create or update an independently versioned drawing sheet and its exact projection layout.'),
   define('drawing.sheet.delete',['MainMutation','LocalProposal'],object({drawingId:string}),'Remove a sheet from the current working version; retained versions are preserved.'),
   define('drawing.evidence.inspect',['ReadOnly'],object({svg:{type:'string',minLength:1,maxLength:8192}}),'Read a bounded SVG source and report explicit dimensions or a clarification question.'),
