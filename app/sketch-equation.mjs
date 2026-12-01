@@ -1,8 +1,8 @@
 import {operationPanel} from './operation-inspector.mjs';
 import {completeExpression} from './expression-completion.mjs';
 
-export function equationInspector({document,host,mutate,context,parameters,construction,select,status,onActive}){
- const {element:panel,heading,actions}=operationPanel(document,host,'sketch-equation');
+export function equationInspector({document,host,mutate,context,parameters,construction,select,status,onActive,namespace='sketch'}){
+ const {element:panel,heading,actions}=operationPanel(document,host,namespace+'-equation');
  heading.textContent='Equation Driven Curve';
  const form=document.createElement('form');form.className='sketch-equation-form';panel.append(heading,form);
  let editing=null,epoch=0;
