@@ -1,3 +1,7 @@
+# Current work — E5.M3 / 0.5.2
+
+Owner requested M2 closure and retained drawing corrections together with M3. Work is on `engineer/e5-m3-drawing-production`; main/stable is unchanged. See [M3 scope and evidence](docs/E5_M3_DRAWING_PRODUCTION.md) and [ADR037](docs/architecture/ADR-037-DRAWING-PRESENTATION-BOM.md). Native M2/M3 26 cases passed; focused UI exercises M2 and M3 with actual Platform/browser. Complete frozen-head acceptance and actual public hardware installation remain pending. Published0.5.1 is immutable and was offered with its known supplemental reopen limitation; do not call it fully accepted.
+
 E5.M2 /0.5.1 candidate: implementation and focused evidence complete. See docs/E5_M2_DRAWING_ANNOTATIONS.md for current scope,18 native cases and real UI paths. Exact-head full CI, immutable publication and public physical-GPU installation remain pending; do not claim delivery before those gates. Prior records below are historical.
 
 Current update (2026-12-01): E5.M1/0.5.0 was delivered and publicly installed; final evidence is in PR31 and PROJECT_STATE. E5.M2/0.5.1 is in progress on engineer/e5-m2-drawing-annotations. See docs/E5_M2_DRAWING_ANNOTATIONS.md and ADR036. M2 is not delivered or fully accepted; older candidate/pending descriptions below are historical.

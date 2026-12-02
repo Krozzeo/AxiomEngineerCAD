@@ -1,0 +1,3 @@
+export const BOM_COLUMNS=['Item','Part code','Name','Quantity','Material','Version','Policy','Notes'];
+export function tableRows(feature){if(feature.type!=='bom')return feature.cells??[['',''],['','']];return [BOM_COLUMNS,...(feature.rows??[]).map(row=>{const edit=feature.rowEdits?.find(e=>e.key===row.key)??{};return [String(row.item),edit.code??row.code,edit.name??row.name,String(row.quantity),edit.material??row.material,row.version,row.policy,edit.notes??''];})];}
+export function bomIdentity(node){return [node.sourceDocumentId,node.definitionId,node.effectiveVersion??'working',node.contentHash??''].join('|');}

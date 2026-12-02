@@ -103,3 +103,5 @@ body.assembly-constructing .proof-inspector,body.assembly-constructing .assembly
 /* Shared mate/motion relation controls keep vector glyphs centered. */
 .assembly-mode-buttons button {display:inline-flex;align-items:center;justify-content:center;}
 .assembly-mode-buttons button svg {display:block;flex:none;margin:0;}
+
+.project-drawing-expand{position:absolute;top:3px;left:3px;padding:4px;font-size:16px;color:#9fcee7}.project-drawing-file{background:#213247;border-left:2px solid #57a6c8}.project-drawing-row img{object-fit:contain;background:white}.project-drawing-row{display:flex;align-items:center;gap:4px}

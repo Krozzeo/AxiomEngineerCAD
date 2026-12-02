@@ -20,7 +20,7 @@ process.on('message',async message=>{
   try{
     let result;
     if(message.kind==='spatial-reconcile')result=await(await import('../assembly/reconcile.mjs')).reconcileAssembly(message.payload.document,message.payload.options);
-    else if(message.kind==='thumbnail'){const proof=await buildProof(message.payload.document,{viewportOnly:true});result={svg:(await import('../workspace/thumbnail.mjs')).thumbnailSVG(proof.scene)};}
+    else if(message.kind==='thumbnail'){const value=message.payload.document,proof=await buildProof(value,{viewportOnly:!value.native?.graph.drawings.some(d=>d.profile==='E5.M1-sheets/1')});result={svg:(await import('../workspace/thumbnail.mjs')).thumbnailSVG(proof.scene),drawings:proof.drawing?.sheets?.map(sheet=>({id:sheet.drawingId,name:sheet.name,svg:proof.drawing.pages.find(page=>page.sheetId===sheet.id)?.svg}))??[]};}
     else if(message.kind==='drawing-view')result=await(await import('../drawing/kernel.mjs')).previewDrawingView(message.payload.document,message.payload.view);
     else if(message.kind==='assembly-measure')result=await(await import('../assembly/measure.mjs')).measureAssembly(message.payload.document,message.payload.options);
     else if(message.kind==='assembly-analysis')result=await(await import('../assembly/analysis.mjs')).analyzeAssembly(message.payload.document,message.payload.options);

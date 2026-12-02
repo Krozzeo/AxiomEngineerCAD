@@ -1,6 +1,6 @@
 import {dimensionIntent} from '../sketch/dimension-intent.mjs';
 // Shared, model-space annotation geometry. Paper scale never changes measured values.
-export const DRAWING_FEATURE_TYPES=['dimension','note','centerline','hatch','sketch'];
+export const DRAWING_FEATURE_TYPES=['dimension','note','centerline','hatch','sketch','table','bom','balloon','geometric'];
 export const DIMENSION_MODES=['auto','horizontal','vertical','distance','radial','diametral','angle','cylindrical','arc','chamfer'];
 const number={type:'number',minimum:-1e6,maximum:1e6},text={type:'string',minLength:1,maxLength:96},point={type:'array',minItems:2,maxItems:2,items:number};
 const object=(properties,required=Object.keys(properties))=>({type:'object',properties,required,additionalProperties:false});
@@ -8,6 +8,18 @@ export const DRAWING_REFERENCE_SCHEMA=object({viewId:text,edgeId:text,point:{typ
 export const FEATURE_SCHEMA=object({id:text,name:text,type:{type:'string',enum:DRAWING_FEATURE_TYPES},viewId:text,positionMm:point,references:{type:'array',maxItems:32,items:DRAWING_REFERENCE_SCHEMA},mode:{type:'string',enum:DIMENSION_MODES},text:{type:'string',maxLength:8192},leader:point,parameterId:text,reference:{type:'boolean'},angleDeg:number,spacingMm:{type:'number',exclusiveMinimum:0,maximum:1e6},widthMm:{type:'number',exclusiveMinimum:0,maximum:10},fill:{type:'boolean'},centerMode:{type:'string',enum:['individual','linear','circular']},referenceEntities:{type:'array',maxItems:256,items:object({entityId:text,reference:DRAWING_REFERENCE_SCHEMA})},projectionCopies:{type:'array',maxItems:256,items:object({entityId:text,sourceEntityId:text,constraintIds:{type:'array',maxItems:8,items:text}})},sketchData:{type:'object'},items:{type:'array',maxItems:1024,items:object({id:text,type:{type:'string',enum:['point','line','circle','arc','spline']},points:{type:'array',minItems:1,maxItems:1024,items:point},construction:{type:'boolean'}},['id','type','points'])}},['id','name','type','positionMm','references']);
 export const SECTION_SCHEMA=object({baseViewId:text,pointMm:point,normal2D:point,side:{type:'integer',enum:[-1,1]},label:text,reference:DRAWING_REFERENCE_SCHEMA},['baseViewId','pointMm','normal2D','side','label']);
 export const DETAIL_SCHEMA=object({baseViewId:text,kind:{type:'string',enum:['circle','rectangle']},a:point,b:point,label:text,reference:DRAWING_REFERENCE_SCHEMA},['baseViewId','kind','a','b','label']);
+// Additive native presentation fields preserve existing drawings unchanged.
+const bool={type:'boolean'},freeText={type:'string',maxLength:8192},shortText={type:'string',maxLength:128};
+Object.assign(FEATURE_SCHEMA.properties,{
+ decimals:{type:'integer',minimum:0,maximum:9},overrideValue:bool,displayValue:number,pretext:shortText,postext:shortText,arrowOutside:bool,
+ tolerance:object({mode:{type:'string',enum:['none','symmetric','deviation','limits','basic']},upper:number,lower:number},['mode']),
+ textStyle:object({bold:bool,italic:bool,underline:bool},[]),overlength:{type:'array',minItems:2,maxItems:4,items:number},centerPoint:bool,
+ cells:{type:'array',maxItems:512,items:{type:'array',minItems:1,maxItems:32,items:{type:'string',maxLength:512}}},columnWidths:{type:'array',minItems:1,maxItems:32,items:{type:'number',minimum:5,maximum:1000}},rowHeight:{type:'number',minimum:3,maximum:100},
+ rowEdits:{type:'array',maxItems:4096,items:object({key:freeText,code:shortText,name:shortText,material:shortText,notes:freeText},['key'])},bomId:text,itemKey:freeText,
+ geometricMode:{type:'string',enum:['tolerance','datum','target']},symbol:{type:'string',enum:['straightness','flatness','circularity','cylindricity','profile','parallelism','perpendicularity','angularity','position','concentricity','symmetry','runout','total-runout']},toleranceValue:{type:'number',minimum:0,maximum:1e6},datum:shortText,datumRefs:{type:'array',maxItems:3,items:shortText},diameterZone:bool,materialCondition:{type:'string',enum:['none','M','L']},targetNumber:{type:'integer',minimum:1,maximum:999},targetDiameter:{type:'number',minimum:0,maximum:1e6}
+});
+for(const schema of [SECTION_SCHEMA,DETAIL_SCHEMA])Object.assign(schema.properties,{title:shortText,showScale:bool,labelOffset:point,markerLabelOffsets:{type:'array',minItems:2,maxItems:2,items:point}});
+Object.assign(SECTION_SCHEMA.properties,{showBackground:bool,hatching:bool,lineLengthMm:{type:'array',minItems:2,maxItems:2,items:{type:'number',minimum:.001,maximum:1e6}},hatchAngle:number,hatchSpacing:{type:'number',exclusiveMinimum:0,maximum:1e6},hatchWidth:{type:'number',exclusiveMinimum:0,maximum:10},hatchFill:bool});
 export const delta=(a,b)=>a.map((x,i)=>x-b[i]),distance=(a,b)=>Math.hypot(...delta(a,b));
 export function nextViewLabel(views){const used=new Set(views.flatMap(v=>[v.section?.label,v.detail?.label]).filter(Boolean));for(let i=0;;i++){let n=i,label='';do{label=String.fromCharCode(65+n%26)+label;n=Math.floor(n/26)-1;}while(n>=0);if(!used.has(label))return label;}}
 export function referencePoint(edge,kind){if(kind==='center')return edge.circle?.center??null;if(kind==='b')return edge.points.at(-1);if(kind==='a'||kind==='curve')return edge.points[0];if(kind==='mid'&&edge.sourceType==='LINE')return edge.points[0].map((x,i)=>(x+edge.points.at(-1)[i])/2);return edge.points[Math.floor(edge.points.length/2)];}
@@ -72,3 +84,5 @@ export function drawingRegionReferences(view,point){
  const chosen=loops.filter(l=>l===outer||inside(l[0],outer)),same=(a,b)=>distance(a,b)<1e-6,belongs=e=>chosen.some(loop=>loop.slice(1).some((b,i)=>same(e.points[0],loop[i])&&same(e.points[1],b)||same(e.points[0],b)&&same(e.points[1],loop[i])));
  return edges.filter(belongs).map(e=>({viewId:view.id,edgeId:e.id,point:'curve'}));
 }
+
+export function presentationFeatures(features,views,parameters,previous=[]){return features.map(f=>{const result={...f,...annotationState(f,views,parameters)};if(f.type==='bom')result.rows=previous.find(p=>p.id===f.id)?.rows??[];if(f.type==='balloon'){const bom=features.find(b=>b.id===f.bomId&&b.type==='bom'),row=bom&&previous.find(b=>b.id===bom.id)?.rows?.find(r=>r.key===f.itemKey);result.item=row?.item;result.state=row?'Resolved':'LostReference';}return result;});}

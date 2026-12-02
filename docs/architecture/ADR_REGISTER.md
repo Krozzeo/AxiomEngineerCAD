@@ -78,3 +78,5 @@ References: [Master §21](../../MASTER_DESIGN.md#21-risks-experiments-and-archit
 - [ADR035 — Drawing sheets and projections](ADR-035-DRAWING-SHEETS-AND-PROJECTIONS.md): version-owned sheets, exact assembly HLR and shared drawing operation UI.
 
 - [ADR036 — Associative drawing annotations](ADR-036-ASSOCIATIVE-DRAWING-ANNOTATIONS.md): exact cuts/details, proven projection references, shared native drafting sketches and vector output.
+
+E5.M3: [ADR-037 — Paper interaction and effective BOM](ADR-037-DRAWING-PRESENTATION-BOM.md), experimental implementation; acceptance remains in exact-commit artifacts.

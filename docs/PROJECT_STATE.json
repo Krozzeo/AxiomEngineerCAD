@@ -7,10 +7,10 @@
     "sha256": "715183bc6e2642bdfd8991b6acc2475deb916cb4b694cd67f870d9b21b0149a4"
   },
   "milestone": {
-    "current": "E5.M2 sections, annotations and dimension association",
-    "status": "Implementation and focused evidence complete; exact-head acceptance/public installation pending.",
-    "ownerAcceptance": "Owner requested next milestone plus attached corrections on 2026-12-01; E4 closed and E5 milestone split retained.",
-    "next": "Freeze candidate, complete Windows/Linux acceptance, immutable experimental publication and real public hardware installation."
+    "current": "E5.M3 tables, BOM, balloons and drawing production",
+    "status": "Implementation and focused native/UI/PDF evidence complete; frozen-head acceptance and public hardware installation pending.",
+    "ownerAcceptance": "Owner requested M2 closure, retained drawing corrections and M3 together; 2026-12-02 continuation.",
+    "next": "Complete affected UI/PDF evidence, freeze, exact-head Windows/Linux acceptance and public physical-GPU installation."
   },
   "lastDelivered": {
     "version": "0.5.0",
@@ -34,14 +34,14 @@
     "implementation": "IMPLEMENTATION_STATUS.md",
     "handoff": "AI_HANDOFF.md",
     "architecture": "docs/architecture/ADR_REGISTER.md",
-    "currentCadScope": "docs/E5_M2_DRAWING_ANNOTATIONS.md",
+    "currentCadScope": "docs/E5_M3_DRAWING_PRODUCTION.md",
     "deliveryGate": "docs/MILESTONE_DELIVERY.md",
     "verification": "docs/VERIFICATION.md"
   },
   "candidate": {
-    "version": "0.5.1",
-    "branch": "engineer/e5-m2-drawing-annotations",
-    "status": "Implementation and focused evidence complete; exact-head acceptance/public installation pending."
+    "version": "0.5.2",
+    "branch": "engineer/e5-m3-drawing-production",
+    "status": "Implementation and focused native/UI/PDF evidence complete; frozen-head acceptance and public hardware installation pending."
   },
   "previousDelivered": {
     "version": "0.4.6",
@@ -86,14 +86,13 @@
     "verification": "330 native tests, full Windows/Linux/browser/PDF/STEP and actual public Platform/Chrome/NVIDIA passed. Owner subsequently reported fresh-project import failure; corrected in M6 candidate."
   },
   "previousExperimental": {
-    "version": "0.3.10",
-    "commit": "bd74ce9e634d4da0e0e3a39ddb3bfa2793514674",
-    "pullRequest": 19,
-    "releaseUrl": "https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/experimental-pr-19-bd74ce9e634d4da0e0e3a39ddb3bfa2793514674",
-    "acceptanceRun": 43635553295,
-    "publicationRun": 43636874866,
-    "artifactSha256": "d522d11ff28c7c857d10b7f30b334054faada8eb86e63240155d96f270afcea4",
-    "verification": "Complete exact-head Windows/Linux/native/browser/PDF and actual public Platform 0.1.13 Chrome/NVIDIA passed. Owner accepted M4: Todo perfecto."
+    "version": "0.5.1",
+    "commit": "0980c948c88d11bc2c65c75e12d446442c396130",
+    "pullRequest": 32,
+    "acceptanceRun": 46703670496,
+    "publicationRun": 46713326304,
+    "releaseUrl": "https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/experimental-pr-32-0980c948c88d11bc2c65c75e12d446442c396130",
+    "verification": "Published and primary public M2 demo passed; supplemental Drawing-focused reopen failed. Owner was given the installation with that explicit limitation; M3 includes the fix and regression."
   },
   "recentExperimentalDelivery": {
     "version": "0.3.12",
