@@ -47,3 +47,5 @@ document.getElementById('proof-canvas').addEventListener('contextmenu',event=>{
 document.addEventListener('pointerdown',event=>{if(!menu.contains(event.target))menu.hidden=true;},true);document.addEventListener('keydown',event=>{if(event.key==='Escape')menu.hidden=true;});
 
 window.engineerReloadOccurrenceVisibility=reloadPreferences;await reloadPreferences({initial:true});
+
+document.addEventListener('keydown',event=>{if(!(event.ctrlKey||event.metaKey)||event.key.toLowerCase()!=='b'||event.target.closest?.('input,textarea,select,[contenteditable=true]')||window.engineerDrawings?.focused)return;const nodes=window.engineerComponents?.selection()??[];if(!nodes.length)return;event.preventDefault();event.stopImmediatePropagation();void Promise.all(nodes.map(async node=>({id:await key(node.path),state:'hide'}))).then(setPreferences).catch(error=>{document.getElementById('wb-hint').textContent=error.message;});},true);

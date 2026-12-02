@@ -1,3 +1,4 @@
+import {dimensionStyle,formatDimensionNumber,toleranceLabels} from './dimension-settings.mjs';
 // Shared paper transforms and annotation presentation for SVG, PDF and picking.
 export const BORDER_STYLES={solid:[],dashed:[3,1.5],dotted:[.3,1.2],'chain':[8,1.5,1,1.5],'double-chain':[8,1.5,1,1.5,1,1.5]};
 export const TOLERANCE_MODES=['none','symmetric','deviation','limits','basic'];
@@ -5,6 +6,26 @@ export const GEOMETRIC_SYMBOLS={straightness:'—',flatness:'▱',circularity:'�
 export function viewPaper(view,p){const angle=(view.rotationDeg??0)*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle),k=view.scale[0]/view.scale[1];return [view.originMm[0]+(p[0]*c-p[1]*s)*k,view.originMm[1]+(p[0]*s+p[1]*c)*k];}
 export function viewModel(view,p){const angle=-(view.rotationDeg??0)*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle),k=view.scale[1]/view.scale[0],x=(p[0]-view.originMm[0])*k,y=(p[1]-view.originMm[1])*k;return [x*c-y*s,x*s+y*c];}
 export function paperBounds(view){const [a,b,c,d]=view.bounds,ps=[[a,b],[c,b],[c,d],[a,d]].map(p=>viewPaper(view,p));return [Math.min(...ps.map(p=>p[0])),Math.min(...ps.map(p=>p[1])),Math.max(...ps.map(p=>p[0])),Math.max(...ps.map(p=>p[1]))];}
-export function dimensionLabel(feature,result){const digits=feature.decimals??3,value=feature.overrideValue?feature.displayValue??result.value:result.value,format=n=>feature.decimals!==undefined?Number(n).toFixed(digits):Number(n).toFixed(digits).replace(/(\.\d*?[1-9])0+$|\.0+$/,'$1'),base=(result.prefix??'')+format(value)+(result.unit==='deg'?'°':'')+(result.suffix??''),tol=feature.tolerance??{mode:'none'};let suffix='';if(tol.mode==='symmetric')suffix=' ±'+format(tol.upper??0);if(tol.mode==='deviation')suffix=' +'+format(tol.upper??0)+' / '+format(tol.lower??0);if(tol.mode==='limits')return (feature.pretext??'')+(result.prefix??'')+format(Number(value)+(tol.upper??0))+' / '+format(Number(value)+(tol.lower??0))+(feature.postext??'');return (feature.pretext??'')+base+suffix+(feature.postext??'');}
+export function dimensionLabel(feature,result,style=dimensionStyle(feature)){
+ const value=feature.overrideValue?feature.displayValue??result.value:result.value,angular=result.unit==='deg',tol=toleranceLabels(feature,style),base=(feature.pretext??'')+style.prefix+(result.prefix??'')+formatDimensionNumber(value,style,angular)+(result.suffix??'')+style.suffix;
+ const suffix=tol.mode==='symmetric'?' ±'+tol.upper:'';
+ if(tol.mode==='limits')return (feature.pretext??'')+style.prefix+(result.prefix??'')+formatDimensionNumber(Number(value)+Number(tol.upper),style,angular)+' / '+formatDimensionNumber(Number(value)+Number(tol.lower),style,angular)+style.suffix+(feature.postext??'');
+ const label=base+suffix+(feature.postext??'');return feature.reference&&style.referenceParentheses?'('+label+')':label;
+}
 export function sectionLine(base,section){const p=viewPaper(base,section.pointMm),t=[-section.normal2D[1],section.normal2D[0]],v=viewPaper({...base,originMm:[0,0],scale:[1,1]},t),span=Math.hypot(base.bounds[2]-base.bounds[0],base.bounds[3]-base.bounds[1])*.6+5,lengths=section.lineLengthMm??[span,span],k=base.scale[0]/base.scale[1];return {center:p,a:p.map((x,i)=>x-v[i]*lengths[0]*k),b:p.map((x,i)=>x+v[i]*lengths[1]*k),tangent:v,normal:[v[1],-v[0]],lengths};}
 export function moveView(sheet,id,origin){const view=sheet.views.find(v=>v.id===id),delta=origin.map((x,i)=>x-view.originMm[i]);view.originMm=[...origin];for(const feature of sheet.features??[])if(feature.viewId===id){feature.positionMm=feature.positionMm.map((x,i)=>x+delta[i]);if(feature.leader)feature.leader=feature.leader.map((x,i)=>x+delta[i]);}}
+
+// Resolve the sector under the pointer from both directions of the two lines.
+// Coordinates must share one plane; callers transform paper points back to the view.
+export {angularSector} from '../geometry/angles.mjs';
+
+export function sectionNormal(anchor,pointer,free=false){
+ let x=pointer[0]-anchor[0],y=pointer[1]-anchor[1];if(Math.hypot(x,y)<1e-9)return null;
+ if(!free){if(Math.abs(y)<=Math.abs(x)*.15)y=0;else if(Math.abs(x)<=Math.abs(y)*.15)x=0;}
+ const length=Math.hypot(x,y);return [-y/length,x/length];
+}
+
+export function deviationLabels(feature){
+ const format=value=>value===undefined||value===null||value===''?'':typeof value==='number'?value.toFixed(feature.decimals??3):String(value);
+ return {upper:format(feature.tolerance?.upper),lower:format(feature.tolerance?.lower)};
+}

@@ -1,3 +1,5 @@
+import {dimensionStyle} from './dimension-settings.mjs';
+import {dimensionSettingsEditor} from './drawing-dimension-settings.mjs';
 import {BORDER_STYLES,TOLERANCE_MODES,GEOMETRIC_SYMBOLS,sectionLine} from './style.mjs';
 import {icon} from './icons.mjs';
 export function drawingFields(document,host,notice=console.warn){
@@ -9,11 +11,15 @@ export function drawingFields(document,host,notice=console.warn){
  const icons=(label,value,options,change)=>{const row=document.createElement('div');row.className='operation-icon-row';row.setAttribute('aria-label',label);for(const [id,text,glyph]of options){const b=document.createElement('button');b.type='button';b.innerHTML=icon(glyph);b.title=text;b.setAttribute('aria-label',text);b.setAttribute('aria-pressed',String(id===value));b.onclick=guard(()=>change(id));row.append(b);}host.append(row);};
  return {field,toggle,pair,choice,icons};
 }
+export function viewBorderProperties({document,host,view:v,update,notice}){const ui=drawingFields(document,host,notice);
+ if(v.border){const wrap=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Border type: '+(v.borderType??'solid');wrap.open=true;wrap.append(summary);const list=document.createElement('div');list.role='listbox';list.setAttribute('aria-label','Border type');for(const [id,dash]of Object.entries(BORDER_STYLES)){const b=document.createElement('button');b.type='button';b.role='option';b.setAttribute('aria-label',id);b.setAttribute('aria-selected',String((v.borderType??'solid')===id));b.innerHTML=`<svg viewBox="0 0 100 12" aria-hidden="true"><path d="M2 6H98" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="${dash.map(x=>x*2).join(' ')}"/></svg>`;b.onclick=()=>update({borderType:id}).catch(e=>notice(e.message));list.append(b);}wrap.append(list);host.append(wrap);}
+ if(v.border&&!v.detail)ui.field('Margin (mm)',v.borderMarginMm??3,borderMarginMm=>update({borderMarginMm}),'number');
+}
 export function viewProperties({document,host,view,views,geometry,update,notice}){
  const ui=drawingFields(document,host,notice),v=view;
  ui.field('Rotation (°)',v.rotationDeg??0,rotationDeg=>{if(rotationDeg < -360||rotationDeg>360)throw Error('Rotation must be between -360° and 360°.');return update({rotationDeg});},'number');
  ui.toggle('Process interfering solids',v.processInterferingSolids??false,processInterferingSolids=>update({processInterferingSolids}));
- if(v.border){const wrap=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Border type';wrap.append(summary);const list=document.createElement('div');list.role='listbox';list.setAttribute('aria-label','Border type');for(const [id,dash]of Object.entries(BORDER_STYLES)){const b=document.createElement('button');b.type='button';b.role='option';b.setAttribute('aria-label',id);b.setAttribute('aria-selected',String((v.borderType??'solid')===id));b.innerHTML=`<svg viewBox="0 0 100 12" aria-hidden="true"><path d="M2 6H98" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="${dash.map(x=>x*2).join(' ')}"/></svg>`;b.onclick=()=>update({borderType:id}).catch(e=>notice(e.message));list.append(b);}wrap.append(list);host.append(wrap);}
+
  const kind=v.section?'section':v.detail?'detail':null;if(!kind)return;const data=v[kind],change=patch=>update({[kind]:{...data,...patch}});
  const label=ui.field('Label',data.label,async label=>{if(views.some(other=>other.id!==v.id&&(other.section?.label===label||other.detail?.label===label))&&!confirm('This label is already used. Keep the duplicate label?'))return;const prefix=kind==='section'?'Section ':'Detail ',patch={[kind]:{...data,label}};if(v.name===prefix+data.label)patch.name=prefix+label;await update(patch);});label.maxLength=32;
  ui.field('Title',data.title??(kind==='section'?'SECTION':'DET.'),title=>change({title}));
@@ -30,15 +36,14 @@ export function viewProperties({document,host,view,views,geometry,update,notice}
   ui.toggle('Solid fill',data.hatchFill??false,hatchFill=>change({hatchFill}));
  }else ui.icons('Detail shape',data.kind,[['circle','Circle','circle'],['rectangle','Rectangle','rectangle']],kind=>change({kind}));
 }
-export function annotationProperties({document,host,feature,update,notice}){
+export function annotationProperties({document,host,feature,update,notice,preview=()=>{},preferences={}}){
  const ui=drawingFields(document,host,notice),f=feature;
  if(f.type==='dimension'){
-  ui.field('Decimal places',f.decimals??3,decimals=>update({decimals}),'number');
-  ui.field('Pretext',f.pretext??'',pretext=>update({pretext}));ui.field('Postext',f.postext??'',postext=>update({postext}));
-  const names=['No tolerance','Symmetric ±','Deviation','Limits','Basic (boxed)'];
-  ui.choice('Tolerance',f.tolerance?.mode??'none',TOLERANCE_MODES.map((id,i)=>[id,names[i]]),mode=>update({tolerance:{mode,upper:0,lower:0}}));
-  if(['symmetric','deviation','limits'].includes(f.tolerance?.mode)){ui.field('Upper tolerance',f.tolerance.upper??0,upper=>update({tolerance:{...f.tolerance,upper}}),'number');if(f.tolerance.mode!=='symmetric')ui.field('Lower tolerance',f.tolerance.lower??0,lower=>update({tolerance:{...f.tolerance,lower}}),'number');}
-  ui.toggle('Arrow in/out',f.arrowOutside??false,arrowOutside=>update({arrowOutside}));
+  ui.toggle('Custom dimension',f.customDimension??false,customDimension=>update({customDimension}));
+  if(f.customDimension)dimensionSettingsEditor({document,host,values:()=>f.dimensionStyle??{},inherited:dimensionStyle({...f,customDimension:false},preferences),change:patch=>update({dimensionStyle:patch?{...f.dimensionStyle,...patch}:{}}),notice});
+
+  const pre=ui.field('Pretext',f.pretext??'',pretext=>update({pretext})),post=ui.field('Postext',f.postext??'',postext=>update({postext}));pre.oninput=()=>preview({pretext:pre.value});post.oninput=()=>preview({postext:post.value});
+
  }
  if(f.type==='note')noteFormatting(ui,f,update);
  if(f.type==='centerline'){

@@ -1,3 +1,5 @@
+> E5.M4 is actively being implemented on `engineer/e5-m4-dimension-styles`. See [progress and remaining acceptance](docs/E5_M4_PROGRESS.md). This is not a completed or published milestone.
+
 # Current work — E5.M3 / 0.5.2
 
 Owner requested M2 closure and retained drawing corrections together with M3. Work is on `engineer/e5-m3-drawing-production`; main/stable is unchanged. See [M3 scope and evidence](docs/E5_M3_DRAWING_PRODUCTION.md) and [ADR037](docs/architecture/ADR-037-DRAWING-PRESENTATION-BOM.md). Native M2/M3 26 cases passed; focused UI exercises M2 and M3 with actual Platform/browser. Complete frozen-head acceptance and actual public hardware installation remain pending. Published0.5.1 is immutable and was offered with its known supplemental reopen limitation; do not call it fully accepted.

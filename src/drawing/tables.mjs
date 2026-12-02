@@ -1,3 +1,5 @@
 export const BOM_COLUMNS=['Item','Part code','Name','Quantity','Material','Version','Policy','Notes'];
-export function tableRows(feature){if(feature.type!=='bom')return feature.cells??[['',''],['','']];return [BOM_COLUMNS,...(feature.rows??[]).map(row=>{const edit=feature.rowEdits?.find(e=>e.key===row.key)??{};return [String(row.item),edit.code??row.code,edit.name??row.name,String(row.quantity),edit.material??row.material,row.version,row.policy,edit.notes??''];})];}
+export function tableColumnIndices(feature){const count=feature.type==='bom'?BOM_COLUMNS.length:Math.max(0,...(feature.cells??[['','']]).map(r=>r.length));return feature.visibleColumns??Array.from({length:count},(_,i)=>i);}
+export function tableRows(feature){const rows=feature.type!=='bom'?feature.cells??[['',''],['','']]:[BOM_COLUMNS,...(feature.rows??[]).map(row=>{const edit=feature.rowEdits?.find(e=>e.key===row.key)??{};return [String(row.item),edit.code??row.code,edit.name??row.name,String(row.quantity),edit.material??row.material,row.versionName??'Retained version (name unavailable)',row.policy,edit.notes??''];})];const columns=tableColumnIndices(feature);return rows.map(row=>columns.map(i=>row[i]??''));}
+
 export function bomIdentity(node){return [node.sourceDocumentId,node.definitionId,node.effectiveVersion??'working',node.contentHash??''].join('|');}

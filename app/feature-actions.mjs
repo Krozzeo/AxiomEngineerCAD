@@ -211,3 +211,5 @@ featuresRibbon.prepend(...featureButtons.filter(b=>['extrude','revolve'].include
 featuresRibbon.prepend(buildColumn);featuresRibbon.append(cancelFeature);
 
 window.engineerReloadVisibility=async()=>{visibilityRevision=-1;visibility.clear();visibilityChannel?.close();const scope=await context();visibilityChannel=new BroadcastChannel('engineer-visibility-'+scope.scope.sessionId);visibilityChannel.onmessage=()=>api('ui/visibility').then(applyVisibility).catch(()=>{});applyVisibility(await api('ui/visibility'));};
+
+document.addEventListener('keydown',run(async event=>{if(!(event.ctrlKey||event.metaKey)||event.key.toLowerCase()!=='b'||event.target.closest?.('input,textarea,select,[contenteditable=true]')||window.engineerDrawings?.focused||!deleteSourceSelection)return;event.preventDefault();await window.engineerHideModelSource(deleteSourceSelection.id);deleteSourceSelection=null;}));

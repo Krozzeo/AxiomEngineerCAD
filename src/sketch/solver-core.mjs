@@ -80,7 +80,7 @@ async function solveParametric(data,{drag,reuse}={}){if(drag&&data.profile===M5_
  const add=(c,suffix,p)=>{const id=put(c.id+suffix,p);owner.set(id,c.id);};
  for(const c of constraints.filter(c=>c.driving)){
   const [target,other]=c.refs,e=entityForReference(source,target),f=other&&entityForReference(source,other),line=lineFor(target),second=f&&lineFor(other),p=wholeReference(target)?null:point(target),q=other&&!wholeReference(other)?point(other):null;
-  const literal=c.value*(c.direction??1),pair=(suffix,fields)=>add(c,suffix,fields),center=shape=>point({entityId:shape.id,role:'center'}),pl=()=>({p_id:p??q,l_id:p?second:line}),coincident=(p1_id,p2_id,suffix='')=>pair(suffix,{type:'p2p_coincident',p1_id,p2_id});
+  const literal=(c.value-(c.type==='angle'&&c.angleSupplementary?Math.PI:0))*(c.direction??1),pair=(suffix,fields)=>add(c,suffix,fields),center=shape=>point({entityId:shape.id,role:'center'}),pl=()=>({p_id:p??q,l_id:p?second:line}),coincident=(p1_id,p2_id,suffix='')=>pair(suffix,{type:'p2p_coincident',p1_id,p2_id});
   if(c.type==='coincident')coincident(p,q);
   else if(c.type==='fixed')for(const [i,k]of ['x','y'].entries())pair(k,{type:'coordinate_'+k,p_id:p,[k]:c.value[i]});
   else if(['horizontal','vertical'].includes(c.type))for(const [i,ref]of c.refs.entries())pair(String(i),{type:c.type+'_l',l_id:lineFor(ref)});
