@@ -46,7 +46,7 @@ export function projectShape(shape,view){
  check(points.length,'InvalidGeometry','The selected projection contains no drawable edges.');
  const bounds=[Infinity,Infinity,-Infinity,-Infinity];for(const p of points){bounds[0]=Math.min(bounds[0],p[0]);bounds[1]=Math.min(bounds[1],p[1]);bounds[2]=Math.max(bounds[2],p[0]);bounds[3]=Math.max(bounds[3],p[1]);}
  const projectionOriginMm=[(bounds[0]+bounds[2])/2,(bounds[1]+bounds[3])/2];for(const edges of Object.values(groups))for(const edge of edges){edge.points=edge.points.map(p=>p.map((n,i)=>n-projectionOriginMm[i]));if(edge.circle)edge.circle.center=edge.circle.center.map((n,i)=>n-projectionOriginMm[i]);}
- return {...groups,projectionOriginMm,bounds:bounds.map((n,i)=>n-projectionOriginMm[i%2]),toleranceMm:.005};
+ return {...groups,frame:axesFor(view),projectionOriginMm,bounds:bounds.map((n,i)=>n-projectionOriginMm[i%2]),toleranceMm:.005};
 }
 
 export async function previewDrawingView(value,view){
@@ -63,3 +63,7 @@ function sectionShape(shape,baseView,base,section,keep){const axes=axesFor(baseV
 function sectionHatch(shape,origin,normal,view,projectionOrigin){const axes=axesFor(view),loops=[];for(const face of shape.faces){if(face.geomType!=='PLANE')continue;const props=cad.measureShapeSurfaceProperties(face);let center;try{center=props.centerOfMass;}finally{props.delete();}const n=face.normalAt().toTuple();if(Math.abs(dot2(n,normal))<1-1e-7||Math.abs(dot2(center.map((x,i)=>x-origin[i]),normal))>1e-6)continue;const edges=[];for(const edge of face.edges){const count=edge.geomType==='LINE'?1:128,ps=Array.from({length:count+1},(_,i)=>edge.pointAt(i/count).toTuple()).map(p=>[dot2(p,axes.right)-projectionOrigin[0],dot2(p,axes.up)-projectionOrigin[1]]);for(let i=1;i<ps.length;i++)edges.push([ps[i-1],ps[i]]);}loops.push(edges);}return loops;}
 
 function resolveDerived(definition,base,key){if(!definition.reference)return definition;const r=resolveDrawingReference(definition.reference,[base]);check(r.state==='Resolved',r.state,'Repair the source geometry of this derived view.');const result={...definition,[key]:[...r.point]};if(key==='a')result.b=definition.b.map((x,i)=>x+r.point[i]-definition.a[i]);return result;}
+
+export async function sectionPreviewView(value,input){
+ await initializeKernel();const base=value.native.graph.drawings.flatMap(d=>d.sheets?.flatMap(s=>s.views)??[]).find(v=>v.id===input.baseViewId);check(base,'LostReference','Create the parent sheet view before previewing a section.');check(Math.abs(Math.hypot(...input.normal2D)-1)<1e-8,'InvalidInput','Section normal must be a unit 2D vector.');const axes=axesFor(base),normal=input.normal2D,direction=axes.right.map((x,i)=>-(x*normal[0]+axes.up[i]*normal[1])*input.side),right=axes.right.map((x,i)=>-x*normal[1]+axes.up[i]*normal[0]);return {id:input.viewId,name:'Section '+input.label,orientation:'custom',direction,right,originMm:input.originMm,scale:input.scale,hiddenLines:false,border:false,parentViewId:base.id,projection:base.projection??'first-angle',section:{baseViewId:base.id,pointMm:input.pointMm,normal2D:input.normal2D,side:input.side,label:input.label}};
+}

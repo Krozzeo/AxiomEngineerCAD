@@ -47,8 +47,8 @@ export function annotationProperties({document,host,feature,update,notice,previe
  }
  if(f.type==='note')noteFormatting(ui,f,update);
  if(f.type==='centerline'){
-  ui.pair('Overlength A / B',(f.overlength??[0,0,0,0]).slice(0,2),x=>update({overlength:[...x,...(f.overlength??[0,0,0,0]).slice(2)]}));
-  ui.pair('Overlength C / D',(f.overlength??[0,0,0,0]).slice(2),x=>update({overlength:[...(f.overlength??[0,0,0,0]).slice(0,2),...x]}));
+  ui.pair('Overlength A / B',(f.overlength??[0,0,0,0]).slice(0,2),x=>update({overlength:[...x,...(f.overlength??[0,0,0,0]).slice(2)],centerlineOffsets:undefined}));
+  ui.pair('Overlength C / D',(f.overlength??[0,0,0,0]).slice(2),x=>update({overlength:[...(f.overlength??[0,0,0,0]).slice(0,2),...x],centerlineOffsets:undefined}));
   ui.toggle('Display as center point',f.centerPoint??false,centerPoint=>update({centerPoint}));
  }
  if(f.type==='hatch'){

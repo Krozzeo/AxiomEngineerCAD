@@ -1,0 +1,25 @@
+# E5.M4 — moderate-part drawing review candidate 0.5.3
+
+The current Project D demo contains a native L bracket with three patterned through cuts, a fillet and a chamfer. AI inspects compact source operations/parameters and chooses a plan. `cad.drawing.compose.v1` builds selected views, a section through collinear circular centers and associative measured dimensions in one exact isolated command. It preserves the solid and reports unsupported/ambiguous requests. Verified composition finishes with a human-review proposal, never automatic Apply or manufacturing approval.
+
+Lower-level sheets, exact previews, kernel-derived section cameras and short preview aliases remain available. Aliases are actor/session scoped, reject changed models/views and resolve to real stable edge IDs before persistence. Chat schemas are deduplicated; indexed public schemas retain the full validation contract and bounds.
+
+Owner corrections include shared Cancel/no ribbon scrollbar, edge-to-edge sheet, valid Project previews, section inference/snap, Position pair, borders/margins, detail handles, selection/hide/reveal, live text, mandatory precision, cylindrical/angular/radial semantics, stacked text tolerances, empty-note deletion, stroke-only hatching, connected centerline editing, associative BOM and direct table editing. Document/type/local styles cover units, fractions/scientific/feet-inch/DMS, text, built-in PDF fonts, arrows/lines, dual dimensions, tolerances, supported type controls and named-style import/export. Display overrides never edit model measurements.
+
+## Evidence
+
+- Configured OpenAI gpt-5.6-luna, medium: actual approved plan and isolated proposal Preview on synthetic Project D. One A3 sheet, five views, one section, sixteen resolved dimensions. Provider reported 42,371 total tokens, including 29,545 cached input tokens, over eleven requests/eleven tools. Earlier failed development attempts remain separate; this is not the total development consumption.
+- Independent pypdf/PDFium checked physical A3, vector/text resources, zero images and measured labels; rendered page inspected. Later chamfer metadata forwarding has a focused regression to keep parameter-linked angle precision.
+- Scripted-provider UI separately proves real worker execution, isolated Preview, human Apply and preserved model; it is not claimed as live-model evidence.
+- Native holdout changes hole span from 40 to 30 mm. A valid noncollinear three-hole source requests clarification and preserves source bytes.
+- Full exact-head Windows/Linux and real Platform/physical-GPU installation remain delivery gates. Prior local M3 candidate/releases and user projects remain preserved. Main/stable is unchanged.
+
+## Explicit remaining PDF-reference work
+
+The reference is broader than the present typography/drafting subsystem. ISOCP/ISOCPEUR/custom-font loading, a general layer manager, ordinate-dimension tooling and the full automatic-placement/reattachment preference suite are not implemented in this candidate. Fit-class text is supported; numeric fit limits are explicit inputs, never invented ISO 286 table values. Standard presets are starting rules, not certification. These remain owner-batch work; this candidate is not a claim of complete implementation of every PDF option.
+
+## Try it
+
+Load E5.M4 Project D — AI Drawing. Ask AI Assistant for an A3 review drawing with sufficient views, a cut and dimensions for profile, thickness, circular diameters/locations/spacing, radius and chamfer. Approve the plan, review Preview, return to MAIN, then Apply if satisfied. Human save/export and review controls remain authoritative. Material, tolerances and missing title-block identities are not inferred.
+
+Use Document properties → Material / Drawing for styles; test inherited settings, Custom dimension and style import/export. In Drawing select lines/annotations, use Hide/Reveal or Ctrl+B and edit table cells. Historical M3 BOM/table demos remain explicit acceptance fixtures, not advertised production demos.

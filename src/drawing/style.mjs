@@ -8,7 +8,8 @@ export function viewModel(view,p){const angle=-(view.rotationDeg??0)*Math.PI/180
 export function paperBounds(view){const [a,b,c,d]=view.bounds,ps=[[a,b],[c,b],[c,d],[a,d]].map(p=>viewPaper(view,p));return [Math.min(...ps.map(p=>p[0])),Math.min(...ps.map(p=>p[1])),Math.max(...ps.map(p=>p[0])),Math.max(...ps.map(p=>p[1]))];}
 export function dimensionLabel(feature,result,style=dimensionStyle(feature)){
  const value=feature.overrideValue?feature.displayValue??result.value:result.value,angular=result.unit==='deg',tol=toleranceLabels(feature,style),base=(feature.pretext??'')+style.prefix+(result.prefix??'')+formatDimensionNumber(value,style,angular)+(result.suffix??'')+style.suffix;
- const suffix=tol.mode==='symmetric'?' ±'+tol.upper:'';
+ if(feature.mode==='chamfer'&&result.chamfer){const c=result.chamfer,number={...style,decimals:style.chamferDecimals,angularDecimals:style.chamferDecimals},d=formatDimensionNumber(c.distanceMm,number),a=formatDimensionNumber(c.angleDeg,number,true),other=c.mode==='two-distances'?formatDimensionNumber(c.distance2Mm,number):null,pair=style.chamferFormat==='angle-distance'?[a,d]:style.chamferFormat==='two-distances'&&other?[d,other]:[d,a];return (feature.pretext??'')+pair.join(' '+style.chamferSeparator+' ')+(feature.postext??'');}
+ const suffix=tol.mode==='symmetric'?' ±'+tol.upper:tol.mode==='fit'?' '+style.fitClass+(style.fitDisplay==='class'?'':' ['+tol.upper+' / '+tol.lower+']'):'';
  if(tol.mode==='limits')return (feature.pretext??'')+style.prefix+(result.prefix??'')+formatDimensionNumber(Number(value)+Number(tol.upper),style,angular)+' / '+formatDimensionNumber(Number(value)+Number(tol.lower),style,angular)+style.suffix+(feature.postext??'');
  const label=base+suffix+(feature.postext??'');return feature.reference&&style.referenceParentheses?'('+label+')':label;
 }

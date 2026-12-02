@@ -1,3 +1,5 @@
+Current candidate **0.5.3 / E5.M4**, branch `engineer/e5-m4-dimension-styles`. Read [scope, evidence and explicit remaining PDF options](E5_M4_DRAWING_COMPLETION.md). Project D passed actual gpt-5.6-luna medium proposal Preview. Full frozen-head acceptance/installation are not asserted.
+
 # Compact Engineer context
 
 Current candidate **0.5.2 / E5.M3** on `engineer/e5-m3-drawing-production`: M2 closure plus retained owner drawing corrections and M3 tables/BOM/balloons. Read docs/E5_M3_DRAWING_PRODUCTION.md and ADR037. Focused native/UI evidence is development evidence only; complete exact-head Windows/Linux and real public physical-GPU installation remain required before delivery.

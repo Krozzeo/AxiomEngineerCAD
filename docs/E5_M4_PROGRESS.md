@@ -45,3 +45,13 @@ This branch also addresses the owner batch in `E5_M4_OWNER_REQUEST.txt` and the 
 - Earlier browser failures were test updates for moved style controls; last refinement reproducer exposed a real overlapping hidden/visible edge at the chosen point, so its target now explicitly uses the visible edge.
 
 Do not package or claim the milestone complete from this progress report.
+
+## Continuation checkpoint — 0.5.3 candidate
+
+See E5_M4_DRAWING_COMPLETION.md. Advanced numeric formatting, more type controls, named styles/import/export and atomic inherited-style application are now implemented. M4 has an exact semantic composition command, compact actor-scoped aliases, kernel-derived section preview and a dedicated Project D demo. Full PDF-reference completion is still not claimed (font assets/layers/ordinate/complete placement preferences remain).
+
+Real model completed: gpt-5.6-luna medium, 5 views, 1 section, 16 resolved dimensions, automatic proposal Preview. Provider total42,371, cached input29,545,11 requests/11 tools;34,871 before the last response. Earlier unsuccessful development attempts are preserved in separate histories. Do not conflate the final successful run with total development usage.
+
+`.axiom/e5-m4-pre-freeze-ui/browser-report.json`: drawing-refinements, drawing-production and drawing-ai-review all passed, no page errors. Includes actual style-library persistence, document pages, clear-local command, loaded thumbnails, save/reopen and proposal Apply. The provider in drawing-ai-review is explicitly scripted; real-provider evidence is separate in `.axiom/e5-m4-live-model`.
+
+Native composition/spacing and valid noncollinear holdouts are implemented. The actual isolated drawing-compose worker is registered and passed; no unknown-worker fallback remains. Centerline extension offsets now support every arm and Ctrl scales all connected arms proportionally in paper space, retaining legacy overlength presentation until edited. BOM text overrides are explicit and OFF for new rows, while old deliberate overrides remain recoverable.

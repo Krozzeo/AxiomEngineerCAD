@@ -18,7 +18,7 @@ export async function verifyE5M3UI({context,host,observe,evidence,report,fixture
   await page.locator('#wb-tree-items [data-drawing-entity]').filter({hasText:/^Bill of materials$/}).click();
   const bom=await page.evaluate(()=>window.engineerDrawings.geometry.sheets.flatMap(s=>s.features??[]).find(f=>f.type==='bom'));
   assert.ok(bom.rows.length>=3);assert.ok(bom.rows.some(r=>r.quantity>1));assert.ok(bom.rows.every(r=>r.version&&r.occurrences.length===r.quantity));
-  await page.getByRole('table',{name:'Bill of materials'}).getByLabel('Row 2 column 2',{exact:true}).fill('ASM-PART-001');await page.keyboard.press('Tab');await idle();
+  await page.getByRole('switch',{name:'Override derived row text',exact:true}).click();await idle();await page.getByRole('table',{name:'Bill of materials'}).getByLabel('Row 2 column 2',{exact:true}).fill('ASM-PART-001');await page.keyboard.press('Tab');await idle();
   stage('linked balloon and vector geometric tolerance frame');
   await page.locator('[data-drawing-tool=balloon]').click();const a=await screen([190,145]),b=await screen([260,220]);await page.mouse.move(...a);await page.mouse.down();await page.mouse.move(...b,{steps:5});await page.mouse.up();await idle();await page.keyboard.press('Escape');
   assert.equal(await page.evaluate(()=>window.engineerDrawings.geometry.sheets.flatMap(s=>s.features??[]).find(f=>f.type==='balloon')?.item),1);

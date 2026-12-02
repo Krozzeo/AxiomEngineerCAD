@@ -42,3 +42,5 @@
 .drawing-cell-live-editor{position:fixed;z-index:1000;box-sizing:border-box;background:#142433;color:#fff;border:2px solid #65c9ed;padding:3px}#proof-sheet [data-drawing-cell]{cursor:text}
 
 .cad-workbench.docked-cad #drawing-content{padding:0;background:white}.cad-workbench #drawing-content #proof-sheet>svg{box-shadow:none;background:white}.drawing-feature-selected.drawing-feature-hovered text{fill:#4141ed!important}.drawing-feature-selected.drawing-feature-hovered path{stroke:#4141ed}#proof-sheet .drawing-geometry-hit{fill:none!important;stroke:transparent!important;pointer-events:stroke}
+
+#proof-sheet [data-drawing-edge].drawing-entity-selected:hover path,#proof-sheet .drawing-feature-selected.drawing-feature-hovered path{stroke:#4141ed}#proof-sheet .drawing-feature-selected.drawing-feature-hovered text{fill:#4141ed!important}

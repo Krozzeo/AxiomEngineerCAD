@@ -40,7 +40,8 @@ export function command(value,name,input){
 }
 function commandInContext(value,name,input){check(value.formatVersion===1,'IncompatibleVersion','Open/convert a native v1 study first.');if(name==='cad.drawing.reconstruct.v1')return reconstruct(value,input.svg);
  const next=structuredClone(value);
-  if(name==='cad.drawing.settings.set.v1')next.native.graph.drawingPreferences={projection:'first-angle',...next.native.graph.drawingPreferences,...structuredClone(input)};
+  if(name==='cad.drawing.styles.apply.v1'){if(input.clearLocalOverrides)for(const d of next.native.graph.drawings)for(const sheet of d.sheets??[])for(const f of sheet.features??[])if(f.type==='dimension'){f.customDimension=false;delete f.dimensionStyle;}}
+  else if(name==='cad.drawing.settings.set.v1')next.native.graph.drawingPreferences={projection:'first-angle',...next.native.graph.drawingPreferences,...structuredClone(input)};
   else if(name==='cad.drawing.sketch.change.v1')drawingSketchCommand(next,input,(name,args)=>drawingToolRegistry.validate(name,args));
   else if(name.startsWith('cad.drawing.sheet.'))sheetCommand(next,name,input);
   else if(name==='cad.drawing.layout.set.v1'){

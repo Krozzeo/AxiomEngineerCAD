@@ -7,10 +7,10 @@
     "sha256": "715183bc6e2642bdfd8991b6acc2475deb916cb4b694cd67f870d9b21b0149a4"
   },
   "milestone": {
-    "current": "E5.M3 tables, BOM, balloons and drawing production",
-    "status": "Implementation and focused native/UI/PDF evidence complete; frozen-head acceptance and public hardware installation pending.",
-    "ownerAcceptance": "Owner requested M2 closure, retained drawing corrections and M3 together; 2026-12-02 continuation.",
-    "next": "Complete affected UI/PDF evidence, freeze, exact-head Windows/Linux acceptance and public physical-GPU installation."
+    "current": "E5.M4 moderate-part AI drawing review candidate",
+    "status": "Candidate implementation with exact native, focused UI and real gpt-5.6-luna medium proof; full acceptance and delivery pending. PDF-reference extras explicitly tracked.",
+    "ownerAcceptance": "Owner requested attached corrections with the next milestone; no acceptance or stable promotion is asserted.",
+    "next": "Complete candidate validation/delivery; retain explicit PDF-reference limitations and owner review."
   },
   "lastDelivered": {
     "version": "0.5.0",
@@ -34,14 +34,14 @@
     "implementation": "IMPLEMENTATION_STATUS.md",
     "handoff": "AI_HANDOFF.md",
     "architecture": "docs/architecture/ADR_REGISTER.md",
-    "currentCadScope": "docs/E5_M3_DRAWING_PRODUCTION.md",
+    "currentCadScope": "docs/E5_M4_DRAWING_COMPLETION.md",
     "deliveryGate": "docs/MILESTONE_DELIVERY.md",
     "verification": "docs/VERIFICATION.md"
   },
   "candidate": {
-    "version": "0.5.2",
-    "branch": "engineer/e5-m3-drawing-production",
-    "status": "Implementation and focused native/UI/PDF evidence complete; frozen-head acceptance and public hardware installation pending."
+    "version": "0.5.3",
+    "branch": "engineer/e5-m4-dimension-styles",
+    "status": "Candidate implementation with exact native, focused UI and real gpt-5.6-luna medium proof; full acceptance and delivery pending. PDF-reference extras explicitly tracked."
   },
   "previousDelivered": {
     "version": "0.4.6",
