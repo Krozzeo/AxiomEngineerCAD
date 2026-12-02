@@ -40,3 +40,7 @@ export async function saveAndWait(page){
  await page.waitForFunction(()=>document.querySelector('#message')?.textContent==='Document saved locally.');
  await waitEditorIdle(page);return result;
 }
+
+// A page close may flush its final blur/change request. Authorize discard against
+// the current idle session, rather than a revision captured before that close.
+export async function closeIdleSession(host,sessionId){const deadline=Date.now()+15000;for(;;){const state=await host.manager.execute({operationId:crypto.randomUUID(),action:'status',sessionId});if(state.state==='closed')return state;if(!state.status.busy)return host.manager.execute({operationId:crypto.randomUUID(),action:'close',sessionId,expectedRevision:state.status.revision,decision:'discard'});if(Date.now()>deadline)throw Error('Session remained busy after its editor closed.');await new Promise(resolve=>setTimeout(resolve,25));}}
