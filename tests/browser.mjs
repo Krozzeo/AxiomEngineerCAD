@@ -38,6 +38,8 @@ try {
   }
   report.criteria.push('Unavailable startup context/catalog/document/history services report disconnection without unhandled promise rejection');
   direct = await context.newPage(); observe(direct); await direct.goto((ready.editorUrl).replace('/#','/?workspace=labs#'));await direct.waitForFunction(()=>!!window.engineerProjectBrowser);assert.equal(await direct.evaluate(()=>window.engineerWorkspace.empty),true);await direct.locator('.wb-menubar details').filter({has:direct.getByText('Create',{exact:true})}).locator('summary').click();await direct.getByRole('button',{name:'New part/assembly',exact:true}).click();await direct.locator('#project-icons .inline-name').fill('Direct lifecycle study');await direct.locator('#project-icons .inline-name').press('Enter');await direct.waitForFunction(()=>window.engineerWorkspace&&!window.engineerWorkspace.empty);await waitEditorIdle(direct);
+  // Opening a property control must not blindly close an already-open Panels menu.
+  await direct.locator('#panels-menu > summary').click();
   await direct.locator('#name:not([disabled])').waitFor();
   assert.equal(await direct.locator('#name').inputValue(), 'Direct lifecycle study');
   await direct.locator('#notes').fill('Provisional design intent: preserve this note after reopening.');
