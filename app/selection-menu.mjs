@@ -9,7 +9,7 @@ export function createSelectionMenu({canvas,menu,candidates,select,hover,status,
   if(!entries.length){const cell=body.insertRow().insertCell();cell.colSpan=2;cell.textContent='No selectable entities here.';}event.target.ownerDocument.body.append(table);
  }
  canvas.parentElement.addEventListener('contextmenu',async event=>{
-  if(!enabled())return;event.preventDefault();event.stopPropagation();close();const current=epoch;menu.replaceChildren();const another=document.createElement('button');another.type='button';another.textContent='Select another...';another.setAttribute('role','menuitem');another.onclick=()=>showChoices(event);menu.append(another);
+  if(!enabled())return;event.preventDefault();event.stopPropagation();close();const current=epoch;const hit=candidates(event)[0];if(hit){try{await select(hit);}catch(error){status(error.message);return;}if(current!==epoch)return;}menu.replaceChildren();const another=document.createElement('button');another.type='button';another.textContent='Select another...';another.setAttribute('role','menuitem');another.onclick=()=>showChoices(event);menu.append(another);
   const hide=hideSource(event);
   if(hide){
    const button=document.createElement('button');button.type='button';button.textContent='Hide';

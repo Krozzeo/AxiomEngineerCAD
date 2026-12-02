@@ -40,7 +40,7 @@ export async function verifyFeatureConstructionUI({context,host,observe,evidence
   await page.locator('[data-source-id=raised-plane]').click();
   await target.getByRole('table').getByText('Raised plane · 20 mm',{exact:true}).waitFor();
   await page.waitForFunction(()=>window.engineerViewport.proof?.preview&&Math.abs(window.engineerViewport.proof.exact.volumeMm3-14360)<1e-5);
-  const pickPoint=async point=>page.evaluate(w=>{const r=window.engineerViewport.renderer,c=r.canvas,b=c.getBoundingClientRect(),m=r.presentedFrame.matrix,a=Array.from({length:4},(_,i)=>m[i]*w[0]+m[i+4]*w[1]+m[i+8]*w[2]+m[i+12]);return {x:b.x+(a[0]/a[3]+1)*b.width/2,y:b.y+(1-a[1]/a[3])*b.height/2};},point);
+  const pickPoint=async point=>page.evaluate(async w=>{const {project}=await import('/cad-camera.mjs'),r=window.engineerViewport.renderer,b=r.canvas.getBoundingClientRect(),q=project(w,r.presentedFrame.matrix,b.width,b.height);return {x:b.x+q[0],y:b.y+q[1]};},point);
   const face=await pickPoint([22,20,10]);await page.mouse.click(face.x,face.y);
   await target.getByRole('table').getByText(/^Face$/).waitFor();
   await page.waitForFunction(()=>window.engineerViewport.proof?.preview&&Math.abs(window.engineerViewport.proof.exact.volumeMm3-14000)<1e-5);
@@ -103,7 +103,7 @@ export async function verifyFeatureConstructionUI({context,host,observe,evidence
   assert.deepEqual(await sketchDocument(page),beforeInvalid,'A rejected queued entity must preserve the last confirmed document.');
   await page.locator('#edit-sketch-exit').click();await sketchSettled(page);
   await page.locator('.ribbon-tabs').getByRole('tab',{name:'Features',exact:true}).click();
-  await page.locator('#cad-feature-mirror').click();await page.locator('#cad-cancel-feature').click();await page.locator('#feature-operation-editor').waitFor({state:'hidden'});
+  await page.locator('#cad-feature-mirror').click();await page.locator('#cancel-current-operation').click();await page.locator('#feature-operation-editor').waitFor({state:'hidden'});
   assert.equal(await page.locator('#cad-feature-mirror').getAttribute('aria-pressed'),'false');
   await volume(14144);
   if(evidence)await page.screenshot({path:join(evidence,'feature-construction.png')});

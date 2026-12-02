@@ -40,6 +40,7 @@ export async function verifyReconstructionUI({context,host,evidence,observe,repo
  await page.waitForFunction(()=>window.engineerViewport.proof?.drawing?.dimension?.valueMm===48);
  const download=page.waitForEvent('download');await page.locator('#proof-export').click();
  await (await download).saveAs(join(evidence,'e2-m4-reconstructed.pdf'));
+ await page.locator('#proof-show-model').click();await page.locator('#proof-canvas').click({position:{x:5,y:5}});
  const close=async()=>{page.on('dialog',dialog=>dialog.accept());await page.close();await host.manager.execute({operationId:crypto.randomUUID(),action:'close',sessionId:session.sessionId,expectedRevision:saved.revision,decision:'discard'});};
  await close();
  session=await open();page=await context.newPage();observe(page);await page.goto(session.editorUrl);

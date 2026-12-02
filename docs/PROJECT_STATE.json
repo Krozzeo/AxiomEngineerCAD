@@ -2,25 +2,26 @@
   "schemaVersion": 1,
   "canonical": {
     "path": "MASTER_DESIGN.md",
-    "version": "0.2",
+    "version": "0.3",
     "normalization": "utf8-lf",
-    "sha256": "9c2f3857a4a7f1156b1c10b82d2e76680604393b7f5799081f6fd22694502de6"
+    "sha256": "715183bc6e2642bdfd8991b6acc2475deb916cb4b694cd67f870d9b21b0149a4"
   },
   "milestone": {
-    "current": "E3.M6",
-    "status": "0.3.13 corrected E3 stable candidate; owner authorized main integration and E4.M1 start",
-    "ownerAcceptance": "Owner requested corrected stable integration and advancement; delivery gates pending",
-    "next": "After corrected stable delivery, E4.M1 definitions, instances, hierarchy and in-place part modeling"
+    "current": "E5.M3 tables, BOM, balloons and drawing production",
+    "status": "Implementation and focused native/UI/PDF evidence complete; frozen-head acceptance and public hardware installation pending.",
+    "ownerAcceptance": "Owner requested M2 closure, retained drawing corrections and M3 together; 2026-12-02 continuation.",
+    "next": "Complete affected UI/PDF evidence, freeze, exact-head Windows/Linux acceptance and public physical-GPU installation."
   },
   "lastDelivered": {
-    "version": "0.2.6",
-    "commit": "21842a0a4c1e8843e3091afbfa4f7731ee13bdfa",
-    "pullRequest": 18,
-    "releaseUrl": "https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/v0.2.6",
-    "acceptanceRun": 42399474320,
-    "publicationRun": 42400464406,
-    "artifactSha256": "31e653ebfa0f25ee929618fa367640b38f5e78aa858aeb023e521dff9832b30c",
-    "verification": "Owner accepted E2. Windows and Ubuntu exact main acceptance passed. Stable 0.2.6 published and independently installed from the public Platform 0.1.13 catalog, including assistant and PDF regression."
+    "version": "0.5.0",
+    "commit": "20baeb48b254ef7de03beb344a207772405c29f5",
+    "pullRequest": 31,
+    "releaseUrl": "https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/experimental-pr-31-20baeb48b254ef7de03beb344a207772405c29f5",
+    "acceptanceRun": 46539902104,
+    "publicationRun": 46543370525,
+    "artifactBytes": 100683679,
+    "artifactSha256": "95cc71369291d3550e3b37a5b9a1f78a927551297709dbab44d6067f781f7c66",
+    "verification": "Complete Windows/Linux440 native each plus browser/PDF/36 STEP/performance. Actual public Platform0.1.13 Chrome158 NVIDIA GTX1650;637 packaged sources matched, no errors."
   },
   "constraints": [
     "MASTER_DESIGN is intent; implementation requires code and matching evidence.",
@@ -33,23 +34,25 @@
     "implementation": "IMPLEMENTATION_STATUS.md",
     "handoff": "AI_HANDOFF.md",
     "architecture": "docs/architecture/ADR_REGISTER.md",
-    "currentCadScope": "docs/E3_M6_PRODUCTION.md",
-    "deliveryGate": "docs/MILESTONE_DELIVERY.md"
+    "currentCadScope": "docs/E5_M3_DRAWING_PRODUCTION.md",
+    "deliveryGate": "docs/MILESTONE_DELIVERY.md",
+    "verification": "docs/VERIFICATION.md"
   },
   "candidate": {
-    "version": "0.3.13",
-    "branch": "engineer/e3-m1-sketch-breadth",
-    "status": "Right Import/Export panels, explicit missing STEP units, positive density and View navigation; stable integration authorized, exact CI pending"
+    "version": "0.5.2",
+    "branch": "engineer/e5-m3-drawing-production",
+    "status": "Implementation and focused native/UI/PDF evidence complete; frozen-head acceptance and public hardware installation pending."
   },
   "previousDelivered": {
-    "version": "0.2.5",
-    "commit": "b8bd3c7b99cb0d7a4a8db208608389b78237c1b7",
-    "pullRequest": 18,
-    "releaseUrl": "https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/experimental-pr-18-b8bd3c7b99cb0d7a4a8db208608389b78237c1b7",
-    "acceptanceRun": 42384834832,
-    "publicationRun": 42385651870,
-    "artifactSha256": "266e6cb581df1e9cc5eb31be93a4bf464a1d15c2187e6077ce80aa1e77448da0",
-    "verification": "Windows and Ubuntu acceptance, public Platform installation and UI review. Owner verified live SVG reconstruction and model-to-drawing; exported A4 landscape with two views and 48 and 12 mm dimensions."
+    "version": "0.4.6",
+    "commit": "ad1f47a26f466420379cb9a68c75f112ada13e06",
+    "pullRequest": 29,
+    "releaseUrl": "https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/experimental-pr-29-ad1f47a26f466420379cb9a68c75f112ada13e06",
+    "acceptanceRun": 45457273291,
+    "publicationRun": 45616885621,
+    "artifactBytes": 100588443,
+    "artifactSha256": "d8f00027602bf366e3b250d2b0cf071ee7649120dd8dc539a345b642d852cde2",
+    "verification": "Completed exact-head Windows/Linux411 native tests each and complete browser/PDF/36 STEP/performance acceptance. Public Platform0.1.13 discovery/download/hash/install/activate/launch; Chrome157/NVIDIA GTX1650,599 packaged source files matched, no page/renderer errors. Validation JSON retained outside accepted source in deliverables/Engineer-E4-M5-0.4.6-public-install."
   },
   "earlierDelivered": {
     "version": "0.1.8",
@@ -83,14 +86,13 @@
     "verification": "330 native tests, full Windows/Linux/browser/PDF/STEP and actual public Platform/Chrome/NVIDIA passed. Owner subsequently reported fresh-project import failure; corrected in M6 candidate."
   },
   "previousExperimental": {
-    "version": "0.3.10",
-    "commit": "bd74ce9e634d4da0e0e3a39ddb3bfa2793514674",
-    "pullRequest": 19,
-    "releaseUrl": "https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/experimental-pr-19-bd74ce9e634d4da0e0e3a39ddb3bfa2793514674",
-    "acceptanceRun": 43635553295,
-    "publicationRun": 43636874866,
-    "artifactSha256": "d522d11ff28c7c857d10b7f30b334054faada8eb86e63240155d96f270afcea4",
-    "verification": "Complete exact-head Windows/Linux/native/browser/PDF and actual public Platform 0.1.13 Chrome/NVIDIA passed. Owner accepted M4: Todo perfecto."
+    "version": "0.5.1",
+    "commit": "0980c948c88d11bc2c65c75e12d446442c396130",
+    "pullRequest": 32,
+    "acceptanceRun": 46703670496,
+    "publicationRun": 46713326304,
+    "releaseUrl": "https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/experimental-pr-32-0980c948c88d11bc2c65c75e12d446442c396130",
+    "verification": "Published and primary public M2 demo passed; supplemental Drawing-focused reopen failed. Owner was given the installation with that explicit limitation; M3 includes the fix and regression."
   },
   "recentExperimentalDelivery": {
     "version": "0.3.12",
@@ -101,5 +103,57 @@
     "releaseUrl": "https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/experimental-pr-19-a6f9fd3e804c4f0294f673cd561559884c6b0bbe",
     "artifactSha256": "8b92cd952bfc7efb4441c124f0d0aa5a5e3cbc11307bc869c1d0d913cc3b0493",
     "verification": "Windows/Linux 336 tests each, full browser/PDF/36 independent STEP cases and actual public Platform 0.1.13 Chrome/NVIDIA installation passed."
-  }
+  },
+  "mainIntegration": {
+    "version": "0.3.13",
+    "commit": "861e6ff936c77fb3a4eba1d8cdd8239d151c5f73",
+    "pullRequests": [
+      19,
+      20,
+      21
+    ],
+    "mainAcceptanceRun": 43760510442,
+    "status": "stable 0.3.13 published and publicly installed/validated",
+    "publicationRun": 43761813724
+  },
+  "development": {
+    "branch": "engineer/e4-m4-versioned-assemblies",
+    "base": "b4f471adbbcdac5ea5e99de3a9ccc51dcb9a9663",
+    "scope": "docs/requests/E4_M4_OWNER_CHANGES_2026_11_23.md",
+    "design": "docs/architecture/ADR-032-MOTION-SESSIONS-PUBLISHED-COMPONENTS.md"
+  },
+  "previousStableDelivered": {
+    "version": "0.2.6",
+    "commit": "21842a0a4c1e8843e3091afbfa4f7731ee13bdfa",
+    "pullRequest": 18,
+    "releaseUrl": "https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/v0.2.6",
+    "acceptanceRun": 42399474320,
+    "publicationRun": 42400464406,
+    "artifactSha256": "31e653ebfa0f25ee929618fa367640b38f5e78aa858aeb023e521dff9832b30c",
+    "verification": "Owner accepted E2. Windows and Ubuntu exact main acceptance passed. Stable 0.2.6 published and independently installed from the public Platform 0.1.13 catalog, including assistant and PDF regression."
+  },
+  "deliveryHistory": [
+    {
+      "version": "0.4.2",
+      "commit": "dc2541e92a158799448b33e8b12cae09e970bbbb",
+      "pullRequest": 24,
+      "releaseUrl": "https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/experimental-pr-24-dc2541e92a158799448b33e8b12cae09e970bbbb",
+      "acceptanceRun": 44297236874,
+      "publicationRun": 45078355142,
+      "artifactBytes": 100435613,
+      "artifactSha256": "649ecacafc7dcd0ddaf4c9c7460b011d662636a7da2bf7a6e5c11dd3728c4085",
+      "verification": "Exact-head Windows/Linux358 native tests each, complete browser/PDF/STEP/performance passed; actual public Platform0.1.13 install and Chrome157/NVIDIA demo passed;541 source files matched; zero page/renderer errors."
+    },
+    {
+      "version": "0.4.3",
+      "commit": "97c62f5a48e08531ad1f60cce1626f1ce8ceb2d9",
+      "pullRequest": 25,
+      "releaseUrl": "https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/experimental-pr-25-97c62f5a48e08531ad1f60cce1626f1ce8ceb2d9",
+      "acceptanceRun": 45104971025,
+      "publicationRun": 45106380535,
+      "artifactBytes": 100474857,
+      "artifactSha256": "5389160a8758bb777d2c5108de2a7ff10b972490896e64a95b8770fc60a097ce",
+      "verification": "Windows/Linux372 native tests each, full browser/PDF/STEP/performance; actual public Platform0.1.13 install,553 source files matched; NVIDIA GTX1650 UI passed without page/renderer errors."
+    }
+  ]
 }
