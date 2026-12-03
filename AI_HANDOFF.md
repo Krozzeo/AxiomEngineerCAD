@@ -1,3 +1,5 @@
+> Additional CI follow-up: Fixed-mate component picks await a real current proof and retire cancelled/superseded picks; a proof-unavailable UI regression and its neighboring analysis sequence pass. Separate version-commit timeout remains observed, with preserved assertions and extended diagnostics. Preview fix is still deferred.
+
 > 2026-12-03 PR35 follow-up: focused style-name refresh protection and browser-sequence state fixes; full external acceptance must rerun on the new head. Owner deferred the native Drawing-in-Preview visibility bug. See docs/E5_M4_DRAWING_COMPLETION.md. No Preview behavior was changed.
 
 > Candidate 0.5.3 includes exact semantic drawing composition and a successful real gpt-5.6-luna medium Project D proposal. See docs/E5_M4_DRAWING_COMPLETION.md for evidence, remaining reference options and delivery gates. No stable promotion or full owner-batch completion is asserted.
