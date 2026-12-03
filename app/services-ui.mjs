@@ -158,7 +158,11 @@ export function mountServices({document,dock,menu,header,assistant,apiPanel}){
   }
   const stopAgent=button('Stop Agent',run(chatStatus,()=>turn({action:'stop'})));stopAgent.hidden=true;header.append(stopAgent);
   const agentStatus=make('span','');agentStatus.className='agent-work-status';agentStatus.hidden=true;document.querySelector('.statusbar').append(agentStatus);
-  let handlingVisual=null;
+  let handlingVisual=null,agentLocked=false;const agentInertStates=new Map();
+  function lockAgent(working){
+    if(working&&!agentLocked){agentLocked=true;for(const root of document.querySelectorAll('.dock-layout,.wb-menubar,.part-tabs')){agentInertStates.set(root,root.inert);root.inert=true;}}
+    else if(!working&&agentLocked){agentLocked=false;if(!document.querySelector('#editor-startup-error'))for(const [root,inert]of agentInertStates)if(root.isConnected)root.inert=inert;agentInertStates.clear();}
+  }
   const stopInteraction=event=>{if(!event.isTrusted)return;if(aiState?.busy&&aiState?.liveProposal&&!event.target.closest?.('.agent-stop-button')){event.preventDefault();event.stopImmediatePropagation();}};
   stopAgent.classList.add('agent-stop-button');for(const type of ['pointerdown','click','keydown','wheel','contextmenu'])document.addEventListener(type,stopInteraction,true);
   async function handleVisual(request){
@@ -178,7 +182,7 @@ export function mountServices({document,dock,menu,header,assistant,apiPanel}){
     finally{if(handlingVisual===request.id)handlingVisual=null;}
   }
   function paintAI(next){
-    const wasWorking=!!aiState?.busy&&!!aiState?.liveProposal;aiState=next;if(wasWorking&&!next.busy&&!next.proposal&&viewing)void switchBranch(null).catch(error=>{chatStatus.textContent=error.message;});const working=!!next.busy&&!!next.liveProposal;document.body.classList.toggle('agent-working',working);stopAgent.hidden=!working;for(const root of document.querySelectorAll('.dock-layout,.wb-menubar,.part-tabs'))root.inert=working;agentStatus.hidden=!working;agentStatus.textContent=working?'✧ Agent working: '+(next.task?.progress?.at(-1)?.text??'Preparing the isolated proposal'):'';if(next.visualRequest)void handleVisual(next.visualRequest);
+    const wasWorking=!!aiState?.busy&&!!aiState?.liveProposal;aiState=next;if(wasWorking&&!next.busy&&!next.proposal&&viewing)void switchBranch(null).catch(error=>{chatStatus.textContent=error.message;});const working=!!next.busy&&!!next.liveProposal;document.body.classList.toggle('agent-working',working);stopAgent.hidden=!working;lockAgent(working);agentStatus.hidden=!working;agentStatus.textContent=working?'✧ Agent working: '+(next.task?.progress?.at(-1)?.text??'Preparing the isolated proposal'):'';if(next.visualRequest)void handleVisual(next.visualRequest);
     aiIcon.classList.toggle('disconnected',!next.connected);
     aiIcon.querySelector('img').src=next.connected?'/icons/ai-on.svg':'/icons/ai-off.svg';
     aiIcon.title=next.connected?'Open AI Assistant · '+next.model:'Configure AI Assistant';
