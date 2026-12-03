@@ -20,3 +20,5 @@
 
 body.mates-empty-diagnosis .proof-inspector{display:none!important}
 body.agent-working .statusbar>:not(.agent-work-status){display:none!important}
+
+.cad-workbench .proof-inspector #wb-selection-details{border-top:0;padding-top:0}

@@ -82,7 +82,7 @@ export async function verifyConsolidationProjectUI({context,host,evidence,observ
   const viewport=window.engineerViewport,face=viewport.entities().find(e=>e.kind==='face'&&e.role==='top');
   await viewport.selectId(face.id,face.kind);
  });
- const download=p.waitForEvent('download');await p.locator('#wb-capture').click();
+ if(!await p.locator('#wb-selection-details').evaluate(n=>n.open))await p.locator('#wb-selection-details summary').click();const download=p.waitForEvent('download');await p.locator('#wb-capture').click();
  const image=await download;assert.match(image.suggestedFilename(),/^cad-face-revision-\d+\.svg$/);
  await image.saveAs(join(evidence,'e2-m1-face.svg'));
  if(gpu){

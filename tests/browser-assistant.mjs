@@ -19,7 +19,7 @@ export async function verifyAssistantUI({context,host,observe,evidence}){
     if(body.tool_choice==='none')return {status:'completed',output:[{type:'message',role:'assistant',content:[{type:'output_text',text:'OK'}]}],usage:{total_tokens:2}};
     assert.equal(body.model,'gpt-5.6-luna');
     assert.equal(body.reasoning.effort,'medium');
-    return {status:'completed',output:[output[step++]],usage:{total_tokens:10}};
+    assert.ok(step<=4,'Unexpected scripted provider request');if(step===4)assert.ok(body.input.some(item=>Array.isArray(item.content)&&item.content.some(part=>part.type==='input_image')),'Final verification receives the editor image');return {status:'completed',output:[output[Math.min(step++,output.length-1)]],usage:{total_tokens:10}};
   }};
   ai.verified=true;ai.defaults={model:'gpt-5.6-luna',reasoning:'medium'};ai.changed();
   const entry=host.manager.catalog().recents.find(item=>item.name==='E2.M4 Drawing Reconstruction');
@@ -107,7 +107,7 @@ export async function verifyAssistantUI({context,host,observe,evidence}){
     await input.press('Enter');
     await chat.getByRole('button',{name:'Apruebo',exact:true}).click();
     await chat.locator('.ai-message.user').filter({hasText:'Apruebo'}).waitFor();
-    await chat.getByRole('button',{name:'Exit preview',exact:true}).waitFor();
+    await chat.getByRole('button',{name:'Exit preview',exact:true}).waitFor();await page.waitForFunction(()=>!document.querySelector('#assistant-content [data-preview]').disabled);
     await page.waitForFunction(()=>window.engineerViewport.proof?.proposalId&&window.engineerViewport.proof.exact?.volumeMm3>0);
     await page.locator('[data-source-id=drawing-extrusion]').waitFor();
     await page.locator('[data-panel=drawing]').click();
@@ -135,7 +135,7 @@ export async function verifyAssistantUI({context,host,observe,evidence}){
     assert.equal((await download).suggestedFilename(),'Axiom-CAD-AI-history.txt');
     await chat.locator('.ai-task-details summary').click();
     await chat.getByRole('button',{name:'Preview',exact:true}).click();
-    await chat.getByRole('button',{name:'Exit preview',exact:true}).waitFor();
+    await chat.getByRole('button',{name:'Exit preview',exact:true}).waitFor();await page.waitForFunction(()=>!document.querySelector('#assistant-content [data-preview]').disabled);
     await chat.getByRole('button',{name:'Review changes',exact:true}).click();
     await page.locator('#review-drawing-evidence').filter({hasText:'Maximum deviation 0.000000 mm'}).waitFor();
     await page.locator('#review-dismiss').click();
