@@ -28,6 +28,8 @@ export const browserScenarios = [
   ['reconstruction', 'reconstruction', 'verifyReconstructionUI', 'e2-m4-drawing-reconstruction', 'E2.M4 Drawing Reconstruction'],
   ['review', 'review', 'verifyReviewUI', 'e0-m5-review', 'E0.M5 Review Lab'],
   ['startup', 'startup', 'verifyStartupRecovery'],
+  ['workbench-review','workbench','verifyWorkbenchUI','e1-m1-workbench','E1.M1 Model Workbench'],
+  ['consolidation-review','consolidation','verifyConsolidationProjectUI','e2-m3-drawing-proposal','E2.M3 Drawing Proposal'],
   ['assistant-review','assistant','verifyAssistantUI','e2-m4-drawing-reconstruction','E2.M4 Drawing Reconstruction'],
   ['drawing-followup','e5-m4-followup','verifyE5M4FollowupUI','e5-m3-production-drawings','E5.M3 Tables, BOM and Balloons'],
   ['drawing-ai-review','e5-m4','verifyE5M4AssistantUI','e5-m4-moderate-drawing','E5.M4 Project D — AI Drawing'],
