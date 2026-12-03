@@ -1,6 +1,6 @@
 import {dimensionStyle,dimensionStandardPreset} from './dimension-settings.mjs';
 export function drawingStyleLibrary({document,host,read,write,clearOverrides,notice}){
- const section=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Style library and templates';section.append(summary);host.append(section);let selected=null;
+ const section=document.createElement('details'),summary=document.createElement('summary');section.className='drawing-style-library';summary.textContent='Style library and templates';section.append(summary);host.append(section);let selected=null;
  const guard=fn=>()=>Promise.resolve().then(fn).catch(e=>notice(e.message));
  const library=()=>structuredClone(read()?.styleLibrary??{profile:'E5.M4-dimension-styles/1',activeId:null,items:[]});
  const save=async lib=>{await write({styleLibrary:lib});paint();};

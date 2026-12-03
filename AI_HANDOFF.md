@@ -1,3 +1,5 @@
+> 2026-12-03 PR35 follow-up: focused style-name refresh protection and browser-sequence state fixes; full external acceptance must rerun on the new head. Owner deferred the native Drawing-in-Preview visibility bug. See docs/E5_M4_DRAWING_COMPLETION.md. No Preview behavior was changed.
+
 > Candidate 0.5.3 includes exact semantic drawing composition and a successful real gpt-5.6-luna medium Project D proposal. See docs/E5_M4_DRAWING_COMPLETION.md for evidence, remaining reference options and delivery gates. No stable promotion or full owner-batch completion is asserted.
 
 > E5.M4 is actively being implemented on `engineer/e5-m4-dimension-styles`. See [progress and remaining acceptance](docs/E5_M4_PROGRESS.md). This is not a completed or published milestone.

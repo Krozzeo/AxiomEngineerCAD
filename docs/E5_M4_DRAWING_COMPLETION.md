@@ -23,3 +23,9 @@ The reference is broader than the present typography/drafting subsystem. ISOCP/I
 Load E5.M4 Project D — AI Drawing. Ask AI Assistant for an A3 review drawing with sufficient views, a cut and dimensions for profile, thickness, circular diameters/locations/spacing, radius and chamfer. Approve the plan, review Preview, return to MAIN, then Apply if satisfied. Human save/export and review controls remain authoritative. Material, tolerances and missing title-block identities are not inferred.
 
 Use Document properties → Material / Drawing for styles; test inherited settings, Custom dimension and style import/export. In Drawing select lines/annotations, use Hide/Reveal or Ctrl+B and edit table cells. Historical M3 BOM/table demos remain explicit acceptance fixtures, not advertised production demos.
+
+## External-acceptance follow-up (2026-12-03)
+
+The first PR35 run passed native checks on Windows/Linux but failed the full browser sequence: M3 had already enabled a dimension override that M4 blindly toggled off. The scenario now establishes the required state explicitly and observes persisted style/default/clear operations. A real refresh could also replace the style-name field during editing; the library now participates in the existing focused-field refresh protection without changing its layout.
+
+Owner-reported native sheets are not displayed in Drawing during proposal Preview: the panel still reads MAIN while the native proposal drawing exists in viewport proof. The owner explicitly deferred this correction while the preceding acceptance/publication task is finished. This remains a known UI limitation, not a repaired or accepted path. The earlier scripted-provider proof validates proposal content and Apply, not visibility of native sheets in the Drawing panel before Apply.
