@@ -19,7 +19,7 @@ export function planarSupport(face,center,area){
 }
 
 export function validateSupportFrame(frame){
- const keys=['origin','u','v','normal'];check(frame&&Object.keys(frame).length===4&&keys.every(k=>Array.isArray(frame[k])&&frame[k].length===3&&frame[k].every(n=>Number.isFinite(n)&&Math.abs(n)<=10000)),'InvalidInput','A planar support requires a bounded exact frame.');
+ const keys=['origin','u','v','normal'];check(frame&&Object.keys(frame).length===4&&keys.every(k=>Array.isArray(frame[k])&&frame[k].length===3&&frame[k].every(n=>Number.isFinite(n)&&Math.abs(n)<=1e6)),'InvalidInput','A planar support requires a bounded exact frame.');
  check(['u','v','normal'].every(k=>Math.abs(Math.hypot(...frame[k])-1)<1e-9)&&Math.abs(dot(frame.u,frame.v))<1e-9&&cross(frame.u,frame.v).every((n,i)=>Math.abs(n-frame.normal[i])<1e-9),'InvalidInput','A support frame must be orthonormal and right-handed.');
  return frame;
 }

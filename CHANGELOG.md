@@ -1,3 +1,7 @@
+# 0.4.7 — E4.M6 candidate
+
+Exact Measure, selected-scope Analyze/COM/evidence, nested bracket and200-pin study. Save/drag state, version menus, Manager replacement and missing icons corrected. Large sketch domain and custom-plane references; camera-relative close zoom, indexed picking, shared native verification/solver islands, async thumbnails and GPU selection updates. Full acceptance/public installation pending; see docs/E4_M6_ASSEMBLY_ACCEPTANCE.md.
+
 # 0.1.3 — E1.M2 editable sketches and selection corrections
 
 - Actual point, line, circle and rectangle creation on canonical/support planes, numeric editing, construction state, stable-ID selection/deletion and native Save/reopen. Shared typed human/agent commands preserve isolated proposals and human-reviewed Apply.

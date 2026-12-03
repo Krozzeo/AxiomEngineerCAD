@@ -5,8 +5,8 @@ import {pointAt,splineHandleRoles} from '/relation-kinds.mjs';
 import {icon} from './icons.mjs';
 
 const same=(a,b)=>a?.entityId===b?.entityId&&a?.role===b?.role;
-export function sketchTransforms({document,host,ribbon,getState,selected,selectMode,label,mutate,parameters,openInspector,redraw,status,onActive}){
- const buttons=new Map(),{element:panel,heading,actions}=operationPanel(document,host,'sketch-transform');
+export function sketchTransforms({document,host,ribbon,getState,selected,selectMode,label,mutate,parameters,openInspector,redraw,status,onActive,namespace='sketch'}){
+ const buttons=new Map(),{element:panel,heading,actions}=operationPanel(document,host,namespace+'-transform');
  const values=document.createElement('div'),reverse=document.createElement('button'),independent=document.createElement('input'),independentLabel=document.createElement('label');
  independent.type='checkbox';independentLabel.append(independent,document.createTextNode(' Independent'));
  reverse.type='button';reverse.innerHTML=icon('rotate');reverse.setAttribute('aria-label','Reverse direction');reverse.title='Reverse direction';
@@ -63,7 +63,7 @@ export function sketchTransforms({document,host,ribbon,getState,selected,selectM
    for(const [key,unit,caption] of [['count','scalar','Count'],['spacing',mode==='circular'?'rad':'mm',mode==='circular'?'Angular spacing (°)':'Spacing (mm)']]){
     const choices=available.filter(p=>p.unit===unit).map(p=>({value:p.id,label:p.name,number:unit==='rad'?p.value*180/Math.PI:p.value}));
     const driver=choices.find(choice=>choice.value===draft[key+'ParameterId']);if(driver)draft[key]=driver.number;
-    const field=operationValue(document,{field:'sketch-pattern-'+key,label:caption,options:choices,parameters:available,unit,definitionId:getState().context?.definitionId??'definition-main',value:draft[key],id:draft[key+'ParameterId'],emptyMessage:false,onExpression:expression=>{draft.expressions??={};if(expression)draft.expressions[key]=expression;else delete draft.expressions[key];},
+    const field=operationValue(document,{field:namespace+'-pattern-'+key,label:caption,options:choices,parameters:available,unit,definitionId:getState().context?.definitionId??'definition-main',value:draft[key],id:draft[key+'ParameterId'],emptyMessage:false,onExpression:expression=>{draft.expressions??={};if(expression)draft.expressions[key]=expression;else delete draft.expressions[key];},
      onChange:(n,id,focus)=>{
       if(!Number.isFinite(n)||(key==='count'?(!Number.isSafeInteger(n)||n<2):n<=0)){status('Enter a supported '+caption.toLowerCase()+'.');field.control.setLiteral(draft[key]);return;}
       draft[key]=n;draft[key+'ParameterId']=id;if(!id)field.control.setLiteral(n);if(focus)field.control.input.select();paint();
@@ -101,7 +101,7 @@ export function sketchTransforms({document,host,ribbon,getState,selected,selectM
    event.preventDefault();selectTable(draft.table?0:1);(draft.table?target:sources).element.focus();
   }
  },true);
- return {get active(){return !!draft;},get highlighted(){return hoveredRow?[hoveredRow]:draft?(draft.table===0?draft.sources:draft.target?[draft.target]:[]):[];},edit:operation=>open(operation.mode??'mirror',operation),cancel,consume(value){
+ return {get active(){return !!draft;},get highlighted(){return hoveredRow?[hoveredRow]:draft?(draft.table===0?draft.sources:draft.target?[draft.target]:[]):[];},open:mode=>open(mode),edit:operation=>open(operation.mode??'mirror',operation),cancel,consume(value){
   if(!draft)return false;if(working||!value)return true;
   const refs=value.kind==='components'?value.refs:[value];
   for(const ref of refs){

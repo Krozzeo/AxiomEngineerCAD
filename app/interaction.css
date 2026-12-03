@@ -33,3 +33,14 @@
 .operation-selection tbody tr:hover{background:#28587d;color:#fff}
 
 .step-dialog{width:min(570px,90vw);max-height:90vh;overflow:auto;background:#122030;color:#e5edf6;border:1px solid #49617c;border-radius:6px;padding:20px}.step-dialog::backdrop{background:#0008}.step-dialog label{display:block;margin:12px 0}.step-dialog label input,.step-dialog label select{width:100%}.step-heading{display:flex;align-items:center;justify-content:space-between}.step-actions{display:flex;gap:8px;margin-top:16px}#step-translation{padding:10px;margin-top:12px;border:1px solid #34485e}#step-translation p{margin:5px 0}
+
+/* Construction owns the Inspector, including read-only analysis tools. */
+body:has(#assembly-measure:not([hidden])) .proof-inspector,body:has(#assembly-analysis:not([hidden])) .proof-inspector{display:none!important}
+#assembly-analysis .analysis-results td,#assembly-analysis .analysis-results th{padding:2px 4px!important;line-height:1.15;height:auto}
+#assembly-analysis .analysis-results tr.analysis-preselected{background:#64492c}
+#assembly-analysis .analysis-results tr.parameter-row-selected{background:#245675;outline:1px solid #76c9ee}
+.command-ribbon{position:relative;padding-right:0;overflow:hidden}.ribbon-content{display:flex;flex:1;min-height:0;min-width:0;align-items:stretch}.ribbon-content>.operation-page{flex:1;min-width:0;overflow:visible;flex-wrap:wrap;align-content:center}.ribbon-shared-actions{display:flex;align-items:center;flex:none;padding:3px 5px;border-left:1px solid #40546a}.command-ribbon .universal-cancel[data-command-size=large]{position:static;transform:none;min-width:62px;width:62px;height:62px;box-sizing:border-box;padding:3px!important}.universal-cancel svg{width:24px;height:24px;flex:none}.command-ribbon .ribbon-tabs{display:flex;flex-wrap:wrap;height:auto;overflow:visible}.docked-cad .command-ribbon{height:auto;min-height:103px;max-height:none}
+
+#assembly-analysis .operation-selection td{padding:2px 4px!important;line-height:1.15}#assembly-analysis .operation-selection tbody tr:hover{background:#64492c}
+
+#properties-content>section{flex:1;min-width:0;max-width:960px}#properties-content>section[hidden]{display:none!important}
