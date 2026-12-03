@@ -1,3 +1,5 @@
+> Complete local browser acceptance now passes with zero page errors; the legacy direct-editor close waits for actual idle state. External exact-head acceptance/publication remain pending. Do not alter the owner-deferred Drawing-in-Preview behavior.
+
 > Additional CI follow-up: Fixed-mate component picks await a real current proof and retire cancelled/superseded picks; a proof-unavailable UI regression and its neighboring analysis sequence pass. Separate version-commit timeout remains observed, with preserved assertions and extended diagnostics. Preview fix is still deferred.
 
 > 2026-12-03 PR35 follow-up: focused style-name refresh protection and browser-sequence state fixes; full external acceptance must rerun on the new head. Owner deferred the native Drawing-in-Preview visibility bug. See docs/E5_M4_DRAWING_COMPLETION.md. No Preview behavior was changed.

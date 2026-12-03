@@ -98,7 +98,7 @@ try {
   report.criteria.push('Visible depth-buffer face picking resolves the proven producer role');
   await direct.locator('#suite-details > summary').click();
   await direct.screenshot({path:join(evidence, 'direct.png'), fullPage:true});
-  await direct.locator('#close').click(); await direct.locator('[data-decision=cancel]').click();
+  await waitEditorIdle(direct);await direct.locator('#close').click(); await direct.locator('[data-decision=cancel]').click();
   await direct.locator('#close-dialog').waitFor({state:'hidden'});
   assert.equal(await direct.locator('#connection').textContent(), 'Connected · Local session');
   // Hold the close response across a polling tick: queued reads must not outlive close.

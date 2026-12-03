@@ -35,3 +35,5 @@ A later full-suite run exposed a pre-existing Fixed-mate tree-pick race while mo
 The same run also recorded a Windows version-commit wait. Its isolated scenario and the versioned-assembly → analysis sequence passed locally with all assertions retained; an additional viewport-request diagnostic is preserved for any recurrence. No separate version-domain correction is claimed from this evidence.
 
 The section-selection acceptance now waits for the actual placement operation to close, in addition to native save/build readiness, before clicking the derived section in Manager. The full drawing-production → refinements → assistant sequence is retained; no assertion or operation is skipped.
+
+The complete local browser acceptance passed with zero page errors after the legacy direct-editor close test explicitly awaited editor idleness. This covers the full existing construction and legacy integration/review sequence, not only the focused drawing paths. Complete exact-head external Windows/Linux acceptance and official installation delivery remain separate gates.
