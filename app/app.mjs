@@ -20,7 +20,7 @@ function render(fill = false) {
   $('state').textContent = pending ? 'Pending fields · Apply before saving' : s.dirty ? 'Unsaved changes' : 'All changes saved locally';
   $('connection').textContent = 'Connected · Local session';
   if (fill) { $('name').value = state.document.metadata.name; $('notes').value = state.document.metadata.notes; }
-  for (const id of ['name','notes','save','apply','reset']) $(id).disabled = false;
+  for (const id of ['name','notes','save','apply','reset','close']) $(id).disabled = false;
   $('close').hidden = !!state.hosted; $('hosted').hidden = !state.hosted;
 }
 function run(action) { chain = chain.then(action).catch(error); return chain; }
