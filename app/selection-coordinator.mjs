@@ -6,12 +6,12 @@ window.engineerRegisterSelection=(name,clear)=>clearers.set(name,clear);
 window.engineerClaimSelection=name=>{
  if(clearing)return;clearing=true;
  try{for(const [key,clear]of clearers)if(key!==name)clear();if(owner!==name&&name!=='model')void window.engineerViewport?.clear();owner=name;}
- finally{clearing=false;}
+ finally{clearing=false;window.dispatchEvent(new CustomEvent('engineer-selection-owner-changed',{detail:owner}));}
 };
 window.engineerClearSelection=()=>{
  if(clearing)return;clearing=true;
  try{owner=null;for(const clear of clearers.values())clear();window.engineerHoverSource?.(null);window.engineerSketchReferences?.([]);void window.engineerViewport?.clear();}
- finally{clearing=false;}
+ finally{clearing=false;window.dispatchEvent(new CustomEvent('engineer-selection-owner-changed',{detail:owner}));}
 };
 document.addEventListener('click',event=>{
  const target=event.target;if(target.closest?.('input,textarea,select,[contenteditable=true]'))return;

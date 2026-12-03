@@ -28,6 +28,7 @@ export const browserScenarios = [
   ['reconstruction', 'reconstruction', 'verifyReconstructionUI', 'e2-m4-drawing-reconstruction', 'E2.M4 Drawing Reconstruction'],
   ['review', 'review', 'verifyReviewUI', 'e0-m5-review', 'E0.M5 Review Lab'],
   ['startup', 'startup', 'verifyStartupRecovery'],
+  ['drawing-followup','e5-m4-followup','verifyE5M4FollowupUI','e5-m3-production-drawings','E5.M3 Tables, BOM and Balloons'],
   ['drawing-ai-review','e5-m4','verifyE5M4AssistantUI','e5-m4-moderate-drawing','E5.M4 Project D — AI Drawing'],
   ['drawing-refinements','e5-m4','verifyE5M4UI','e5-m3-production-drawings','E5.M3 Tables, BOM and Balloons'],
   ['drawing-production','e5-m3','verifyE5M3UI','e5-m3-production-drawings','E5.M3 Tables, BOM and Balloons'],
@@ -38,7 +39,7 @@ export const browserScenarios = [
   fixtures: fixtureId ? [{id: fixtureId, name: fixtureName}] : [],
 }));
 
-export const constructionScenarios = [...browserScenarios.slice(0, 11).map(s => s.id), 'versioned-assemblies', 'assembly-analysis', 'version-lifecycle', 'assembly-acceptance', 'assembly-scale', 'assembly-lifecycle', 'drawing-sheets', 'drawing-annotations', 'drawing-production','drawing-refinements','drawing-ai-review'];
+export const constructionScenarios = [...browserScenarios.slice(0, 11).map(s => s.id), 'versioned-assemblies', 'assembly-analysis', 'version-lifecycle', 'assembly-acceptance', 'assembly-scale', 'assembly-lifecycle', 'drawing-sheets', 'drawing-annotations', 'drawing-production','drawing-refinements','drawing-followup','drawing-ai-review'];
 
 export function scenarioById(id) {
   const scenario = browserScenarios.find(s => s.id === id);

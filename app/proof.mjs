@@ -30,9 +30,9 @@ async function selectId(selectionId,kind,pick,interactionOrigin){
  const source=proof,epoch=presentationEpoch,intent=++selectionSequence;
  let selected;try{selected=await api('proof/pick',{manifestId:source.manifestId,expectedRevision:source.revision,selectionId,kind});}catch(error){if(intent!==selectionSequence||proof?.manifestId!==source.manifestId||presentationEpoch!==epoch)return null;const current=await api('document').catch(()=>null);if(current&&current.document.revision!==source.revision)return null;throw error;}
  if(intent!==selectionSequence||proof?.manifestId!==source.manifestId||presentationEpoch!==epoch)return null;
- selection=selected;$('proof-reference').textContent=JSON.stringify({reference:selected,...(pick?{pick}:{})},null,2);renderer.selected=selectionId;renderer.prepare();emitSelection(interactionOrigin);await renderer.render();
+ selection=selected;$('proof-reference').textContent=JSON.stringify({reference:selected,...(pick?{pick}:{})},null,2);renderer.selected=selectionId;renderer.prepare();$('proof-selection').textContent=({instance:'Component',datum:'Reference',face:'Face',edge:'Edge',vertex:'Vertex',sketch:'Sketch entity',body:'Body',feature:'Feature'}[selected.kind]??'Selection');emitSelection(interactionOrigin);await renderer.render();
  if(intent!==selectionSequence||selection!==selected||proof?.manifestId!==source.manifestId||presentationEpoch!==epoch)return null;
- $('proof-selection').textContent=`${{instance:'Component',datum:'Reference',face:'Face',edge:'Edge',vertex:'Vertex',sketch:'Sketch entity',body:'Body',feature:'Feature'}[selected.kind]} · ${{xy:'Front',xz:'Top',yz:'Right',origin:'Origin',x:'X axis',y:'Y axis',z:'Z axis'}[selected.role]??selected.role}`;
+
  status(selected.authority?.includes('analytic sketch')?'Selection verified against the native sketch.':'Selection verified against the exact model.');return selected;
 }
 

@@ -1,3 +1,7 @@
+0.5.4 owner batch implemented: see docs/E5_M4_FOLLOWUP.md for scope, focused proof, actual live-model usage and remaining delivery gates. Full exact-head acceptance/public installation pending; last delivered remains 0.5.3.
+
+Current: **0.5.4 / E5.M4 follow-up**, branch `engineer/e5-m4-live-agent-drawing`. Read docs/E5_M4_FOLLOWUP.md and the retained owner request. **0.5.3 / PR35 was publicly delivered**: full Windows/Linux492 native each and complete browser/PDF/STEP/performance, public Platform0.1.13 physical NVIDIA installation with679 tracked source matches. Main/stable remain unchanged. New owner corrections, native Drawing-in-Preview and live visual agent work are in progress, not accepted.
+
 > Candidate 0.5.3 includes exact semantic drawing composition and a successful real gpt-5.6-luna medium Project D proposal. See docs/E5_M4_DRAWING_COMPLETION.md for evidence, remaining reference options and delivery gates. No stable promotion or full owner-batch completion is asserted.
 
 > E5.M4 is actively being implemented on `engineer/e5-m4-dimension-styles`. See [progress and remaining acceptance](docs/E5_M4_PROGRESS.md). This is not a completed or published milestone.

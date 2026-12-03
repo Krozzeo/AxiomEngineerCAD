@@ -17,3 +17,6 @@
 .analysis-results td,.analysis-results th{padding:2px 4px!important;line-height:1.15}.analysis-results tr.analysis-preselected{background:#734621}.analysis-toggle{display:flex!important;align-items:center;justify-content:space-between}.analysis-toggle .cad-toggle{width:32px;height:18px;border-radius:12px;padding:2px;background:#344353}.analysis-toggle .cad-toggle::after{content:"";display:block;width:12px;height:12px;border-radius:50%;background:#b8c8d8}.analysis-toggle .cad-toggle[aria-checked=true]{background:#2d87bb}.analysis-toggle .cad-toggle[aria-checked=true]::after{margin-left:auto}
 
 .measure-property{display:flex;justify-content:space-between;gap:10px;padding:2px 0}.measure-property span:last-child{font-variant-numeric:tabular-nums;text-align:right;overflow-wrap:anywhere}
+
+body.mates-empty-diagnosis .proof-inspector{display:none!important}
+body.agent-working .statusbar>:not(.agent-work-status){display:none!important}

@@ -156,10 +156,14 @@ try {
     const constructionArgs=constructionOptions.args;
     const softwareBrowser=process.env.ENGINEER_HARDWARE==='1'?null:await chromium.launch(constructionOptions);
     try{
-      const constructionContext=softwareBrowser?await softwareBrowser.newContext({viewport:{width:1440,height:960}}):context;
-      if(softwareBrowser)constructionContext.on('page',observe);
       report.featureConstructionRenderer={softwareForced:!!softwareBrowser,flags:softwareBrowser?constructionArgs:[]};
-      for (const id of constructionScenarios) await runBrowserScenario(id,{context:constructionContext,host,observe,evidence,report});
+      report.constructionContextIsolation=[];
+      for (const id of constructionScenarios){
+        const constructionContext=await (softwareBrowser??browser).newContext({viewport:{width:1440,height:960}});
+        constructionContext.on('page',observe);
+        try{await runBrowserScenario(id,{context:constructionContext,host,observe,evidence,report});}
+        finally{await constructionContext.close();report.constructionContextIsolation.push({scenario:id,closed:true});}
+      }
     }finally{await softwareBrowser?.close();}
   }
 

@@ -1,3 +1,4 @@
+import {capturePanel} from './assistant-panel-capture.mjs';
 import {api} from './cad-commands.mjs';
 import {mountApiPanel} from './api-panel.mjs';
 import {renderChatText} from './chat-format.mjs';
@@ -145,7 +146,7 @@ export function mountServices({document,dock,menu,header,assistant,apiPanel}){
     if(data.action==='message')paintAI({...aiState,messages:[...aiState.messages,{role:'user',text:data.text}],busy:true,pending:null});
     else paintAI({...aiState,busy:true,pending:null});
     try{
-      const next=await api('assistant/turn',data);paintAI(next);
+      const next=await api('assistant/turn',{...data,visualBridge:true});paintAI(next);
       if(next.proposal&&next.proposal!==previousProposal){
         const prefersDrawing=next.task?.steps.some(step=>step.tool==='cad.drawing.layout.set.v1'&&step.status==='completed');
         try{await switchBranch(next.proposal,prefersDrawing?'drawing':'model');}
@@ -155,8 +156,29 @@ export function mountServices({document,dock,menu,header,assistant,apiPanel}){
     catch(error){await refreshAI().catch(()=>{});throw error;}
     finally{sending=false;updateComposer();paintBranches();}
   }
+  const stopAgent=button('Stop Agent',run(chatStatus,()=>turn({action:'stop'})));stopAgent.hidden=true;header.append(stopAgent);
+  const agentStatus=make('span','');agentStatus.className='agent-work-status';agentStatus.hidden=true;document.querySelector('.statusbar').append(agentStatus);
+  let handlingVisual=null;
+  const stopInteraction=event=>{if(!event.isTrusted)return;if(aiState?.busy&&aiState?.liveProposal&&!event.target.closest?.('.agent-stop-button')){event.preventDefault();event.stopImmediatePropagation();}};
+  stopAgent.classList.add('agent-stop-button');for(const type of ['pointerdown','click','keydown','wheel','contextmenu'])document.addEventListener(type,stopInteraction,true);
+  async function handleVisual(request){
+    if(!request||handlingVisual===request.id)return;handlingVisual=request.id;
+    try{
+      if(request.documentId!==window.engineerWorkspace?.activeDocumentId&&request.documentId!==window.engineerComponents.source()?.documentId)throw Error('The active document changed.');
+      if(request.proposalId){await presentBranch(request.proposalId);if(aiState?.liveProposal?.id!==request.proposalId&&aiState?.proposal!==request.proposalId){await presentBranch(null);setPreview(null);return;}setPreview(request.proposalId);}
+      if(request.panel!=='application')dock.openPanel(request.panel==='manager'?'history':request.panel);
+      if(request.panel==='drawing')await window.engineerDrawings.open();
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      if(request.presentOnly){await api('assistant/capture',{id:request.id});return;}
+      await window.engineerViewport.renderer.render();
+      const status=()=>({projectId:request.documentId,sceneRevision:request.documentRevision,workspaceId:request.proposalId,generation:window.engineerViewport.proof?.manifestId});
+      const result=await capturePanel({...request,id:request.documentId,expectedSceneRevision:request.documentRevision,workspaceId:request.proposalId},{status},document);
+      await api('assistant/capture',{id:request.id,base64:result.base64});
+    }catch(error){if(request.proposalId&&aiState?.liveProposal?.id!==request.proposalId&&aiState?.proposal!==request.proposalId){try{await presentBranch(null);setPreview(null);}catch(restoreError){chatStatus.textContent='MAIN could not reopen: '+restoreError.message;}}await api('assistant/capture',{id:request.id,error:error.message}).catch(()=>{});}
+    finally{if(handlingVisual===request.id)handlingVisual=null;}
+  }
   function paintAI(next){
-    aiState=next;
+    const wasWorking=!!aiState?.busy&&!!aiState?.liveProposal;aiState=next;if(wasWorking&&!next.busy&&!next.proposal&&viewing)void switchBranch(null).catch(error=>{chatStatus.textContent=error.message;});const working=!!next.busy&&!!next.liveProposal;document.body.classList.toggle('agent-working',working);stopAgent.hidden=!working;for(const root of document.querySelectorAll('.dock-layout,.wb-menubar,.part-tabs'))root.inert=working;agentStatus.hidden=!working;agentStatus.textContent=working?'✧ Agent working: '+(next.task?.progress?.at(-1)?.text??'Preparing the isolated proposal'):'';if(next.visualRequest)void handleVisual(next.visualRequest);
     aiIcon.classList.toggle('disconnected',!next.connected);
     aiIcon.querySelector('img').src=next.connected?'/icons/ai-on.svg':'/icons/ai-off.svg';
     aiIcon.title=next.connected?'Open AI Assistant · '+next.model:'Configure AI Assistant';
@@ -253,7 +275,7 @@ export function mountServices({document,dock,menu,header,assistant,apiPanel}){
     if(file&&file.size>8192)throw Error('The SVG exceeds 8 KiB.');
     const share=form.elements.share.checked,selection=window.engineerViewport.selection,layout=dock.value();
     if(file&&!share){chat('.ai-task-details').open=true;throw Error('Enable CAD context sharing to use the attached drawing.');}
-    const data={action:'message',text,share,focus,tabs:layout.order.filter(id=>!layout.closed.includes(id)),
+    const data={action:'message',text,share,proposalId:viewedProposal,focus,tabs:layout.order.filter(id=>!layout.closed.includes(id)),
       requireConfirmation:form.elements.confirm.checked,selection:selection?selection.kind+' '+selection.role:null,
       svg:file?await file.text():null};
     if(submit.disabled)return;
@@ -362,7 +384,7 @@ export function mountServices({document,dock,menu,header,assistant,apiPanel}){
   configMenu.append(make('summary','Config'),choices);menu.insertBefore(configMenu,menu.querySelector('#panels-menu'));
   void run(chatStatus,refreshAI)();void run(ghStatus,refreshGit)();
   window.addEventListener('engineer-workspace-activated',()=>{setPreview(null);branchKey=null;reviewPlan=null;void refreshAI().catch(()=>{});});
-  const timer=setInterval(()=>{if(document.hidden)return;void refreshAI().catch(()=>{});},2500);
+  let aiPollAt=0;const timer=setInterval(()=>{if(document.hidden&&!aiState?.busy||!aiState?.busy&&Date.now()-aiPollAt<2500)return;aiPollAt=Date.now();void refreshAI().catch(()=>{});},300);
   const gitTimer=setInterval(()=>{if(!document.hidden&&!ghWorking)void refreshGit().catch(()=>{});},4000);
   window.addEventListener('pagehide',()=>{clearInterval(timer);clearInterval(gitTimer);composerResize.disconnect();},{once:true});
 }

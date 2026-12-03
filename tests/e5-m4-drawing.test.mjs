@@ -49,9 +49,9 @@ test('radial leaders end on the perimeter instead of starting at the selected cu
 });
 
 test('section direction snaps near axes and Ctrl preserves the actual angle',()=>{
- assert.ok(Math.abs(sectionNormal([2,3],[12,4])[0])===0);assert.equal(sectionNormal([2,3],[12,4])[1],1);
- assert.deepEqual(sectionNormal([2,3],[3,13]),[-1,0]);
- const free=sectionNormal([2,3],[12,4],true);assert.ok(free[0]<0);assert.ok(Math.abs(Math.hypot(...free)-1)<1e-12);
+ assert.deepEqual(sectionNormal([2,3],[12,4]),[1,0]);
+ assert.deepEqual(sectionNormal([2,3],[3,13]),[0,1]);
+ const free=sectionNormal([2,3],[12,4],true);assert.ok(free[0]>0&&free[1]>0);assert.ok(Math.abs(Math.hypot(...free)-1)<1e-12);
  assert.equal(sectionNormal([2,3],[2,3]),null);
 });
 

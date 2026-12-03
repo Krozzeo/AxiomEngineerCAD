@@ -23,7 +23,7 @@ export class ProofSession{
   proposalCurrent(proof){
     if(!proof?.proposalId)return true;
     const p=this.doc.commands.proposals.get(proof.proposalId);
-    return p?.state==='Ready'&&p.revision===proof.proposalRevision;
+    return ['Draft','Ready'].includes(p?.state)&&p.revision===proof.proposalRevision;
   }
   contextHash(){const edit=this.doc.workspace?.editContext;return edit?.doc===this.doc?hash([edit.assembly.value,edit.node.path]):null;}
   status(){const {promise,controller,...job}=this.job??{};return {contextHash:this.contextHash(),job:this.job?job:null,available:!!this.proof,current:!!this.proof&&this.proof.contextHash===this.contextHash()&&this.proposalCurrent(this.proof)&&this.proof.rollbackAt===(this.proof.versionId?null:this.doc.commands.editingSketch?.id??this.proof.operationEditId??null)&&(this.proof.anchorHash??this.proof.inputHash)===hash(this.doc.value),manifestId:this.proof?.manifestId??null};}
@@ -35,7 +35,7 @@ export class ProofSession{
       check(!p.versionId&&!p.previewOperation&&!p.operationEditId&&!sketchEditId,'InvalidInput','Finish editing before opening a proposal branch.');
       proposal=this.doc.commands.proposal(p.proposalId,this.doc.commands.human());
       this.doc.commands.assertBase(proposal);
-      check(proposal.state==='Ready','InvalidInput','Validate the proposal before preview.');
+      check(['Draft','Ready'].includes(proposal.state),'InvalidInput','This proposal is not open for preview.');
     }
     const updateId=p.previewOperation?.name==='cad.extrusion.update.v1'?p.previewOperation.inputs.featureId:null;
     const operationEditId=updateId??p.operationEditId??null;

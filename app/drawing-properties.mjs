@@ -1,4 +1,4 @@
-import {dimensionStyle} from './dimension-settings.mjs';
+import {dimensionStyle,localDimensionOverrides,DIMENSION_STYLE_PROPERTIES} from './dimension-settings.mjs';
 import {dimensionSettingsEditor} from './drawing-dimension-settings.mjs';
 import {BORDER_STYLES,TOLERANCE_MODES,GEOMETRIC_SYMBOLS,sectionLine} from './style.mjs';
 import {icon} from './icons.mjs';
@@ -36,14 +36,24 @@ export function viewProperties({document,host,view,views,geometry,update,notice}
   ui.toggle('Solid fill',data.hatchFill??false,hatchFill=>change({hatchFill}));
  }else ui.icons('Detail shape',data.kind,[['circle','Circle','circle'],['rectangle','Rectangle','rectangle']],kind=>change({kind}));
 }
-export function annotationProperties({document,host,feature,update,notice,preview=()=>{},preferences={}}){
+export function annotationProperties({document,host,feature,update,notice,preview=()=>{},preferences={},styleState}){
  const ui=drawingFields(document,host,notice),f=feature;
  if(f.type==='dimension'){
-  ui.toggle('Custom dimension',f.customDimension??false,customDimension=>update({customDimension}));
-  if(f.customDimension)dimensionSettingsEditor({document,host,values:()=>f.dimensionStyle??{},inherited:dimensionStyle({...f,customDimension:false},preferences),change:patch=>update({dimensionStyle:patch?{...f.dimensionStyle,...patch}:{}}),notice});
-
-  const pre=ui.field('Pretext',f.pretext??'',pretext=>update({pretext})),post=ui.field('Postext',f.postext??'',postext=>update({postext}));pre.oninput=()=>preview({pretext:pre.value});post.oninput=()=>preview({postext:post.value});
-
+  const values=()=>localDimensionOverrides(f,preferences),style=dimensionStyle(f,preferences),clean={pretext:undefined,postext:undefined,decimals:undefined,arrowOutside:undefined,tolerance:undefined};
+  const local=patch=>({...clean,dimensionStyle:patch?{...values(),...patch}:{}}),saveStyle=patch=>update(local(patch));
+  const precision=f.mode==='angle'?'angularDecimals':f.mode==='chamfer'?'chamferDecimals':f.mode==='arc'?'arcDecimals':'decimals';
+  const decimals=ui.field('Decimal places',values()[precision]??style[precision],n=>saveStyle({[precision]:n}),'number');decimals.min='0';decimals.max='8';decimals.step='1';
+  const tolerance=f.tolerance?.mode??style.toleranceMode;
+  ui.choice('Tolerance',tolerance,DIMENSION_STYLE_PROPERTIES.toleranceMode.enum.map(mode=>[mode,mode[0].toUpperCase()+mode.slice(1)]),toleranceMode=>saveStyle({toleranceMode}));
+  const toleranceValue=(key,label)=>ui.field(label,values()[key]??style[key],value=>saveStyle({[key]:value.trim()!==''&&Number.isFinite(Number(value))?Number(value):value}));
+  if(['symmetric','deviation','unilateral','limits'].includes(tolerance))toleranceValue('toleranceUpper','Upper tolerance');
+  if(['deviation','limits'].includes(tolerance))toleranceValue('toleranceLower','Lower tolerance');
+  if(tolerance==='fit')ui.field('Fit class',values().fitClass??style.fitClass,fitClass=>saveStyle({fitClass}));
+  const pre=ui.field('Pretext',values().prefix??style.prefix,prefix=>saveStyle({prefix})),post=ui.field('Postext',values().suffix??style.suffix,suffix=>saveStyle({suffix}));
+  pre.oninput=()=>preview(local({prefix:pre.value}));post.oninput=()=>preview(local({suffix:post.value}));
+  ui.choice('Arrow in / out',values().arrowPlacement??style.arrowPlacement,[['automatic','Automatic'],['inside','Inside'],['outside','Outside']],arrowPlacement=>saveStyle({arrowPlacement}));
+  ui.toggle('Custom dimension',f.customDimension??false,customDimension=>update({...local(values()),customDimension}));
+  if(f.customDimension)dimensionSettingsEditor({document,host,state:styleState,values,inherited:dimensionStyle({...f,customDimension:false,dimensionStyle:undefined},preferences),change:saveStyle,notice});
  }
  if(f.type==='note')noteFormatting(ui,f,update);
  if(f.type==='centerline'){

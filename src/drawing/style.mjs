@@ -23,10 +23,22 @@ export {angularSector} from '../geometry/angles.mjs';
 export function sectionNormal(anchor,pointer,free=false){
  let x=pointer[0]-anchor[0],y=pointer[1]-anchor[1];if(Math.hypot(x,y)<1e-9)return null;
  if(!free){if(Math.abs(y)<=Math.abs(x)*.15)y=0;else if(Math.abs(x)<=Math.abs(y)*.15)x=0;}
- const length=Math.hypot(x,y);return [-y/length,x/length];
+ const length=Math.hypot(x,y);return [x/length,y/length];
 }
 
 export function deviationLabels(feature){
  const format=value=>value===undefined||value===null||value===''?'':typeof value==='number'?value.toFixed(feature.decimals??3):String(value);
  return {upper:format(feature.tolerance?.upper),lower:format(feature.tolerance?.lower)};
+}
+
+const crossFrame=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const unitFrame=v=>{const length=Math.hypot(...v);if(length<1e-12)throw Error('Drawing frame is degenerate.');return v.map(x=>x/length);};
+export function paperViewFrame(frame,rotationDeg=0){
+ const direction=unitFrame(frame.normal??frame.direction),right=unitFrame(frame.right),up=crossFrame(direction,right),angle=rotationDeg*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
+ return {direction,right:right.map((x,i)=>x*c-up[i]*s),up:right.map((x,i)=>x*s+up[i]*c)};
+}
+export function sectionPlacementFrame(frame,normal2D,projection='first-angle',rotationDeg=0){
+ const base=paperViewFrame(frame),screen=paperViewFrame(frame,rotationDeg),sign=projection==='third-angle'?1:-1,n=unitFrame(normal2D),direction=base.right.map((x,i)=>(x*n[0]+base.up[i]*n[1])*sign),angle=rotationDeg*Math.PI/180,nx=n[0]*Math.cos(angle)-n[1]*Math.sin(angle),ny=n[0]*Math.sin(angle)+n[1]*Math.cos(angle);
+ const dot=screen.right.reduce((sum,x,i)=>sum+x*direction[i],0),right=Math.abs(nx)>=Math.abs(ny)?base.direction.map(x=>x*-Math.sign(nx||1)*sign):unitFrame(screen.right.map((x,i)=>x-dot*direction[i]));
+ return {direction,right,side:-sign};
 }

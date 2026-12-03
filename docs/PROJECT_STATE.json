@@ -7,21 +7,21 @@
     "sha256": "715183bc6e2642bdfd8991b6acc2475deb916cb4b694cd67f870d9b21b0149a4"
   },
   "milestone": {
-    "current": "E5.M4 moderate-part AI drawing review candidate",
-    "status": "Candidate implementation with exact native, focused UI and real gpt-5.6-luna medium proof; full acceptance and delivery pending. PDF-reference extras explicitly tracked.",
-    "ownerAcceptance": "Owner requested attached corrections with the next milestone; no acceptance or stable promotion is asserted.",
-    "next": "Complete candidate validation/delivery; retain explicit PDF-reference limitations and owner review."
+    "current": "E5.M4 drawing and live-agent follow-up",
+    "status": "Owner batch implemented; focused domain/UI, Stop/continuation and live gpt-5.6-luna medium evidence passed. Full exact-head acceptance and installation pending.",
+    "ownerAcceptance": "0.5.3 experimental delivered; owner requested the December 3 follow-up after delivery.",
+    "next": "Freeze 0.5.4 candidate; complete Windows/Linux acceptance and immutable experimental/public hardware installation."
   },
   "lastDelivered": {
-    "version": "0.5.0",
-    "commit": "20baeb48b254ef7de03beb344a207772405c29f5",
-    "pullRequest": 31,
-    "releaseUrl": "https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/experimental-pr-31-20baeb48b254ef7de03beb344a207772405c29f5",
-    "acceptanceRun": 46539902104,
-    "publicationRun": 46543370525,
-    "artifactBytes": 100683679,
-    "artifactSha256": "95cc71369291d3550e3b37a5b9a1f78a927551297709dbab44d6067f781f7c66",
-    "verification": "Complete Windows/Linux440 native each plus browser/PDF/36 STEP/performance. Actual public Platform0.1.13 Chrome158 NVIDIA GTX1650;637 packaged sources matched, no errors."
+    "version": "0.5.3",
+    "commit": "820c061a52f492823bf54e4af4d5714dada6341a",
+    "pullRequest": 35,
+    "releaseUrl": "https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/experimental-pr-35-820c061a52f492823bf54e4af4d5714dada6341a",
+    "acceptanceRun": 47111616355,
+    "publicationRun": 47118731811,
+    "artifactBytes": 100829463,
+    "artifactSha256": "ad46c7a6e362a3408f75cbed6f56e4343d98fb387b82586420ccb7801953161c",
+    "verification": "Complete Windows/Linux492 native each, full browser/PDF/STEP/performance. Public Platform0.1.13 install, Chrome158 NVIDIA GTX1650;679 tracked sources matched, no page errors."
   },
   "constraints": [
     "MASTER_DESIGN is intent; implementation requires code and matching evidence.",
@@ -34,25 +34,25 @@
     "implementation": "IMPLEMENTATION_STATUS.md",
     "handoff": "AI_HANDOFF.md",
     "architecture": "docs/architecture/ADR_REGISTER.md",
-    "currentCadScope": "docs/E5_M4_DRAWING_COMPLETION.md",
+    "currentCadScope": "docs/E5_M4_FOLLOWUP.md",
     "deliveryGate": "docs/MILESTONE_DELIVERY.md",
     "verification": "docs/VERIFICATION.md"
   },
   "candidate": {
-    "version": "0.5.3",
-    "branch": "engineer/e5-m4-dimension-styles",
-    "status": "Candidate implementation with exact native, focused UI and real gpt-5.6-luna medium proof; full acceptance and delivery pending. PDF-reference extras explicitly tracked."
+    "version": "0.5.4",
+    "branch": "engineer/e5-m4-live-agent-drawing",
+    "status": "Implementation in progress"
   },
   "previousDelivered": {
-    "version": "0.4.6",
-    "commit": "ad1f47a26f466420379cb9a68c75f112ada13e06",
-    "pullRequest": 29,
-    "releaseUrl": "https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/experimental-pr-29-ad1f47a26f466420379cb9a68c75f112ada13e06",
-    "acceptanceRun": 45457273291,
-    "publicationRun": 45616885621,
-    "artifactBytes": 100588443,
-    "artifactSha256": "d8f00027602bf366e3b250d2b0cf071ee7649120dd8dc539a345b642d852cde2",
-    "verification": "Completed exact-head Windows/Linux411 native tests each and complete browser/PDF/36 STEP/performance acceptance. Public Platform0.1.13 discovery/download/hash/install/activate/launch; Chrome157/NVIDIA GTX1650,599 packaged source files matched, no page/renderer errors. Validation JSON retained outside accepted source in deliverables/Engineer-E4-M5-0.4.6-public-install."
+    "version": "0.5.0",
+    "commit": "20baeb48b254ef7de03beb344a207772405c29f5",
+    "pullRequest": 31,
+    "releaseUrl": "https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/experimental-pr-31-20baeb48b254ef7de03beb344a207772405c29f5",
+    "acceptanceRun": 46539902104,
+    "publicationRun": 46543370525,
+    "artifactBytes": 100683679,
+    "artifactSha256": "95cc71369291d3550e3b37a5b9a1f78a927551297709dbab44d6067f781f7c66",
+    "verification": "Complete Windows/Linux440 native each plus browser/PDF/36 STEP/performance. Actual public Platform0.1.13 Chrome158 NVIDIA GTX1650;637 packaged sources matched, no errors."
   },
   "earlierDelivered": {
     "version": "0.1.8",
