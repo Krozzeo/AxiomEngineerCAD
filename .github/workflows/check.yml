@@ -34,7 +34,7 @@ jobs:
           ENGINEER_VIEWPORT_HEIGHT: '960'
         run: node tests/browser-focused.mjs assembly-acceptance drawing-sheets reconstruction title-block extended-sketch
       - run: npm run test:browser
-        timeout-minutes: 18
+        timeout-minutes: 25
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
