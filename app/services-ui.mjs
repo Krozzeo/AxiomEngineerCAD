@@ -148,8 +148,8 @@ export function mountServices({document,dock,menu,header,assistant,apiPanel}){
     try{
       const next=await api('assistant/turn',{...data,visualBridge:true});paintAI(next);
       if(next.proposal&&next.proposal!==previousProposal){
-        const prefersDrawing=next.task?.steps.some(step=>step.tool==='cad.drawing.layout.set.v1'&&step.status==='completed');
-        try{await switchBranch(next.proposal,prefersDrawing?'drawing':'model');}
+        const prefersDrawing=next.task?.steps.some(step=>['cad.drawing.layout.set.v1','cad.drawing.compose.v1','cad.drawing.repair.v1','cad.drawing.sheet.set.v1','cad.drawing.sheet.patch.v1'].includes(step.tool)&&step.status==='completed');
+        try{await switchBranch(next.proposal,prefersDrawing?'drawing':'model');if(prefersDrawing&&next.task?.drawingReview?.drawingId)await window.engineerDrawings.open(next.task.drawingReview.drawingId);}
         catch(error){chatStatus.textContent='Proposal ready. Preview could not open: '+error.message;}
       }
     }
@@ -169,11 +169,16 @@ export function mountServices({document,dock,menu,header,assistant,apiPanel}){
     if(!request||handlingVisual===request.id)return;handlingVisual=request.id;
     try{
       if(request.documentId!==window.engineerWorkspace?.activeDocumentId&&request.documentId!==window.engineerComponents.source()?.documentId)throw Error('The active document changed.');
-      if(request.proposalId){await presentBranch(request.proposalId);if(aiState?.liveProposal?.id!==request.proposalId&&aiState?.proposal!==request.proposalId){await presentBranch(null);setPreview(null);return;}setPreview(request.proposalId);}
+      if(request.proposalId){const current=window.engineerViewport.proof;if(current?.proposalId!==request.proposalId||current?.proposalRevision!==request.proposalRevision||request.printPage&&!current.drawing?.pdfBase64)await presentBranch(request.proposalId);if(aiState?.liveProposal?.id!==request.proposalId&&aiState?.proposal!==request.proposalId){await presentBranch(null);setPreview(null);return;}setPreview(request.proposalId);}
       if(request.panel!=='application')dock.openPanel(request.panel==='manager'?'history':request.panel);
-      if(request.panel==='drawing')await window.engineerDrawings.open();
+      if(request.panel==='drawing')await window.engineerDrawings.open(request.drawingId);
       await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
       if(request.presentOnly){await api('assistant/capture',{id:request.id});return;}
+      if(request.printPage){
+        const {captureDrawingPage}=await import('./drawing-print-capture.mjs');
+        const page=await captureDrawingPage(request,window.engineerViewport.proof);
+        await api('assistant/capture',{id:request.id,...page});return;
+      }
       await window.engineerViewport.renderer.render();
       const status=()=>({projectId:request.documentId,sceneRevision:request.documentRevision,workspaceId:request.proposalId,generation:window.engineerViewport.proof?.manifestId});
       const result=await capturePanel({...request,id:request.documentId,expectedSceneRevision:request.documentRevision,workspaceId:request.proposalId},{status},document);
@@ -203,8 +208,21 @@ export function mountServices({document,dock,menu,header,assistant,apiPanel}){
       }
       if(nearEnd)log.scrollTop=log.scrollHeight;
     }
-    if(planKey!==next.pending?.id){
-      planKey=next.pending?.id;planButtons.hidden=!next.pending;planButtons.replaceChildren();
+    const actionKey=JSON.stringify([next.pending?.id,next.draft?.id,next.busy]);
+    if(planKey!==actionKey){
+      planKey=actionKey;planButtons.hidden=!next.pending&&(!next.draft||next.busy);planButtons.replaceChildren();
+      if(next.draft&&!next.pending&&!next.busy){
+        const resume=button('Resume drawing draft',run(chatStatus,async()=>{
+          if(!form.elements.share.checked)throw Error('Enable CAD sharing to resume this drawing draft.');
+          const text=input.value.trim();await turn({action:'resume',id:next.draft.id,text,share:true});if(input.value.trim()===text)input.value='';
+        }));
+        const remove=button('Discard draft',run(chatStatus,async()=>{
+          const {context,invoke}=await import('./cad-commands.mjs'),ctx=await context();
+          await invoke('proposal.cancel',{proposalId:next.draft.id},'LocalProposal',{...ctx,scope:{...ctx.scope,workspace:'proposal',proposalId:next.draft.id},expectedProposalRevision:next.draft.revision});
+          await refreshAI();
+        }));
+        planButtons.append(resume,remove);
+      }
       if(next.pending)planButtons.append(button('Apruebo',run(chatStatus,()=>turn({action:'approve',id:next.pending.id}))),
         button('Desapruebo',run(chatStatus,()=>turn({action:'reject',id:next.pending.id}))));
     }

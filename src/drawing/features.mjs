@@ -7,11 +7,17 @@ export const DIMENSION_MODES=['auto','horizontal','vertical','distance','radial'
 const number={type:'number',minimum:-1e6,maximum:1e6},text={type:'string',minLength:1,maxLength:96},point={type:'array',minItems:2,maxItems:2,items:number};
 const object=(properties,required=Object.keys(properties))=>({type:'object',properties,required,additionalProperties:false});
 export const DRAWING_REFERENCE_SCHEMA=object({viewId:text,edgeId:text,point:{type:'string',enum:['a','b','mid','center','curve']}},['viewId','edgeId','point']);
-export const FEATURE_SCHEMA=object({id:text,name:text,type:{type:'string',enum:DRAWING_FEATURE_TYPES},viewId:text,positionMm:point,references:{type:'array',maxItems:32,items:DRAWING_REFERENCE_SCHEMA},mode:{type:'string',enum:DIMENSION_MODES},text:{type:'string',maxLength:8192},leader:point,parameterId:text,reference:{type:'boolean'},angleDeg:number,spacingMm:{type:'number',exclusiveMinimum:0,maximum:1e6},widthMm:{type:'number',exclusiveMinimum:0,maximum:10},fill:{type:'boolean'},centerMode:{type:'string',enum:['individual','linear','circular','circular-center']},referenceEntities:{type:'array',maxItems:256,items:object({entityId:text,reference:DRAWING_REFERENCE_SCHEMA})},projectionCopies:{type:'array',maxItems:256,items:object({entityId:text,sourceEntityId:text,constraintIds:{type:'array',maxItems:8,items:text}})},sketchData:{type:'object'},items:{type:'array',maxItems:1024,items:object({id:text,type:{type:'string',enum:['point','line','circle','arc','spline']},points:{type:'array',minItems:1,maxItems:1024,items:point},construction:{type:'boolean'}},['id','type','points'])}},['id','name','type','positionMm','references']);
+export const FEATURE_SCHEMA=object({id:text,name:text,type:{type:'string',enum:DRAWING_FEATURE_TYPES},viewId:text,positionMm:point,references:{type:'array',maxItems:32,items:DRAWING_REFERENCE_SCHEMA},mode:{type:'string',enum:DIMENSION_MODES},text:{type:'string',maxLength:8192},leader:point,parameterId:text,reference:{type:'boolean'},angleDeg:number,spacingMm:{type:'number',exclusiveMinimum:0,maximum:1e6},widthMm:{type:'number',exclusiveMinimum:0,maximum:10},fill:{type:'boolean'},centerMode:{type:'string',enum:['individual','linear','circular','circular-center','coaxial']},referenceEntities:{type:'array',maxItems:256,items:object({entityId:text,reference:DRAWING_REFERENCE_SCHEMA})},projectionCopies:{type:'array',maxItems:256,items:object({entityId:text,sourceEntityId:text,constraintIds:{type:'array',maxItems:8,items:text}})},sketchData:{type:'object'},items:{type:'array',maxItems:1024,items:object({id:text,type:{type:'string',enum:['point','line','circle','arc','spline']},points:{type:'array',minItems:1,maxItems:1024,items:point},construction:{type:'boolean'}},['id','type','points'])}},['id','name','type','positionMm','references']);
 export const SECTION_SCHEMA=object({baseViewId:text,pointMm:point,normal2D:point,side:{type:'integer',enum:[-1,1]},label:text,reference:DRAWING_REFERENCE_SCHEMA},['baseViewId','pointMm','normal2D','side','label']);
 export const DETAIL_SCHEMA=object({baseViewId:text,kind:{type:'string',enum:['circle','rectangle']},a:point,b:point,label:text,reference:DRAWING_REFERENCE_SCHEMA},['baseViewId','kind','a','b','label']);
+DETAIL_SCHEMA.properties.preserveCurves={type:'boolean'};
 // Additive native presentation fields preserve existing drawings unchanged.
 const bool={type:'boolean'},freeText={type:'string',maxLength:8192},shortText={type:'string',maxLength:128};
+Object.assign(FEATURE_SCHEMA.properties,{
+  manufacturingFactIds:{type:'array',maxItems:128,uniqueItems:true,items:{type:'string',minLength:1,maxLength:256}},
+  documentRole:{type:'string',enum:['requirement','reference','basic']},
+  valueSource:{type:'string',enum:['measurement','parameter','PMI']}
+});
 Object.assign(FEATURE_SCHEMA.properties,{customRows:{type:'boolean'},centerlineOffsets:{type:'array',minItems:2,maxItems:512,items:{type:'number',minimum:-1e6,maximum:1e6}},angularType:{type:'string',enum:['automatic','acute','obtuse','reflex']},cylindricalAxis:{type:'string',enum:['horizontal','vertical','distance']},visibleColumns:{type:'array',minItems:1,maxItems:32,uniqueItems:true,items:{type:'integer',minimum:0,maximum:31}},concealed:{type:'boolean'},hiddenLabels:{type:'array',maxItems:16,items:{type:'string',maxLength:64}},customDimension:{type:'boolean'},dimensionStyle:DIMENSION_STYLE_SCHEMA,
  decimals:{type:'integer',minimum:0,maximum:9},overrideValue:bool,displayValue:number,pretext:shortText,postext:shortText,arrowOutside:bool,
  tolerance:object({mode:{type:'string',enum:['none','symmetric','deviation','limits','basic']},upper:{type:['number','string'],maxLength:128},lower:{type:['number','string'],maxLength:128}},['mode']),
@@ -37,9 +43,21 @@ export function dimensionValue(mode,resolved){
 // Clip vector segments, retaining the declared source curve tolerance.
 export function clipDetail(geometry,detail){
  const center=detail.a,radius=distance(detail.a,detail.b),lo=detail.a.map((x,i)=>Math.min(x,detail.b[i])),hi=detail.a.map((x,i)=>Math.max(x,detail.b[i])),inside=p=>detail.kind==='circle'?distance(p,center)<=radius+1e-8:p.every((x,i)=>x>=lo[i]-1e-8&&x<=hi[i]+1e-8),clip=(a,b)=>{const d=delta(b,a),ts=[0,1];if(detail.kind==='circle'){const w=delta(a,center),A=d[0]**2+d[1]**2,B=2*(w[0]*d[0]+w[1]*d[1]),C=w[0]**2+w[1]**2-radius**2,D=B*B-4*A*C;if(A&&D>=0)ts.push((-B-Math.sqrt(D))/(2*A),(-B+Math.sqrt(D))/(2*A));}else for(let i=0;i<2;i++)if(d[i])for(const bound of [lo[i],hi[i]])ts.push((bound-a[i])/d[i]);const values=ts.filter(t=>t>=0&&t<=1).sort((a,b)=>a-b),out=[];for(let i=1;i<values.length;i++){const x=values[i-1],y=values[i],p=t=>a.map((v,k)=>v+d[k]*t);if(y-x>1e-10&&inside(p((x+y)/2)))out.push([p(x),p(y)]);}return out;};
- const groups={};for(const key of ['visible','hidden'])groups[key]=geometry[key].flatMap(edge=>edge.points.slice(1).flatMap((p,i)=>clip(edge.points[i],p).map((points,j)=>({...edge,id:edge.id+':'+i+':'+j,points}))));
+ const groups={};for(const key of ['visible','hidden'])groups[key]=geometry[key].flatMap(edge=>{
+  if(!detail.preserveCurves)return edge.points.slice(1).flatMap((p,i)=>clip(edge.points[i],p).map((points,j)=>({...edge,id:edge.id+':'+i+':'+j,points})));
+  if(edge.points.every(inside))return [{...edge,points:edge.points}];
+  // Assemble connected clipped segments into the actual trimmed curve. A short
+  // fragment of a clipped circle must never masquerade as an entire circular rim.
+  const runs=[];
+  for(let i=1;i<edge.points.length;i++)for(const [a,b] of clip(edge.points[i-1],edge.points[i])){
+   const last=runs.at(-1);if(last&&distance(last.at(-1),a)<1e-8)last.push(b);else runs.push([a,b]);
+  }
+  return runs.map((points,i)=>({...edge,id:edge.id+':clip:'+i,points,
+   ...(edge.circle?{circle:{...edge.circle,full:false}}:{}),
+   lengthMm:points.slice(1).reduce((n,p,j)=>n+distance(p,points[j]),0)}));
+ });
  const middle=detail.kind==='circle'?center:lo.map((v,i)=>(v+hi[i])/2);for(const edges of Object.values(groups))for(const edge of edges){edge.points=edge.points.map(p=>delta(p,middle));if(edge.circle)edge.circle={...edge.circle,center:delta(edge.circle.center,middle)};}
- const ps=Object.values(groups).flatMap(edges=>edges.flatMap(e=>e.points));if(!ps.length)throw Error('The detail region contains no projected geometry.');return {...groups,projectionOriginMm:geometry.projectionOriginMm,toleranceMm:geometry.toleranceMm,bounds:detail.kind==='rectangle'?[lo[0]-middle[0],lo[1]-middle[1],hi[0]-middle[0],hi[1]-middle[1]]:[Math.min(...ps.map(p=>p[0])),Math.min(...ps.map(p=>p[1])),Math.max(...ps.map(p=>p[0])),Math.max(...ps.map(p=>p[1]))],detailOffsetMm:middle};
+ const ps=Object.values(groups).flatMap(edges=>edges.flatMap(e=>e.points));if(!ps.length)throw Error('The detail region contains no projected geometry.');return {...groups,frame:geometry.frame,projectionOriginMm:geometry.projectionOriginMm,toleranceMm:geometry.toleranceMm,bounds:detail.kind==='rectangle'?[lo[0]-middle[0],lo[1]-middle[1],hi[0]-middle[0],hi[1]-middle[1]]:[Math.min(...ps.map(p=>p[0])),Math.min(...ps.map(p=>p[1])),Math.max(...ps.map(p=>p[0])),Math.max(...ps.map(p=>p[1]))],detailOffsetMm:middle.map((x,i)=>x+(geometry.detailOffsetMm?.[i]??0))};
 }
 export function annotationState(feature,views,parameters=[]){
  const refs=feature.references.map(r=>resolveDrawingReference(r,views));if(refs.some(r=>r.state!=='Resolved'))return {state:refs.find(r=>r.state!=='Resolved').state};
@@ -55,6 +73,12 @@ export function closedLoops(segments){const remaining=segments.map(e=>e.map(p=>[
 // Center geometry is resolved in view/model coordinates; presentation scale is separate.
 export function centerlinePaths(edges,mode='individual',patternCenter=null){
  if(!edges.length)throw Error('Select centerline references.');
+ if(mode==='coaxial'){
+  const first=edges[0].circle;
+  if(edges.length<2||!first||edges.some(e=>!e.circle||distance(e.circle.center,first.center)>1e-6))throw Error('Select concentric circular boundaries with a common center.');
+  const [x,y]=first.center,r=Math.max(...edges.map(e=>e.circle.radius))+3;
+  return [[[x-r,y],[x+r,y]],[[x,y-r],[x,y+r]]];
+ }
  const arc=(c,r,start=0,end=Math.PI*2)=>Array.from({length:65},(_,i)=>[c[0]+r*Math.cos(start+(end-start)*i/64),c[1]+r*Math.sin(start+(end-start)*i/64)]);
  if(edges.every(e=>e.circle)){
   const centers=edges.map(e=>e.circle.center);

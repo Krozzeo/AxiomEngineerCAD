@@ -1,4 +1,5 @@
 import {DIMENSION_STYLE_SCHEMA,DIMENSION_TYPES_SCHEMA,DIMENSION_STYLE_LIBRARY_SCHEMA,validateStyleLibrary,dimensionStyle} from '../drawing/dimension-settings.mjs';
+import {WORKSHOP_PROFILE_SCHEMA} from '../drawing/workshop-profile.mjs';
 import {validate as validateDrawingSettings} from 'axiom-platform/tools';
 import {PROFILE as SHEET_PROFILE,validateDrawing} from '../drawing/sheets.mjs';
 import {validateSpatial} from '../assembly/native-profile.mjs';
@@ -32,7 +33,8 @@ function geometry(value){check(keys(value,['profile','kernel','spec'])&&value.pr
 export function emptyGraph(){return {primaryDefinitionId:'definition-main',definitions:[{id:'definition-main',name:'Main study',kind:'part',datumRoles:['origin','axis-z','plane-xy']}],parameters:[],features:[],instances:[],drawings:[],sources:[],dependencies:[]};}
 export function validateGraph(g,{documentId,versions=[],depth=0,ancestors=[]}={}){
   check(depth<=4&&keys(g,['primaryDefinitionId','definitions','parameters','features','instances','drawings','sources','dependencies','spatial','drawingPreferences']),'InvalidNativeGraph','Unsupported graph fields or dependency depth.');
-  if(g.drawingPreferences!==undefined)check(keys(g.drawingPreferences,['projection','dimensionStyle','dimensionTypes','styleLibrary'])&&['first-angle','third-angle'].includes(g.drawingPreferences.projection),'InvalidNativeGraph','Invalid drawing projection convention.');
+  if(g.drawingPreferences!==undefined)check(keys(g.drawingPreferences,['projection','dimensionStyle','dimensionTypes','styleLibrary','workshop'])&&['first-angle','third-angle'].includes(g.drawingPreferences.projection),'InvalidNativeGraph','Invalid drawing projection convention.');
+  if(g.drawingPreferences?.workshop)validateDrawingSettings(WORKSHOP_PROFILE_SCHEMA,g.drawingPreferences.workshop);
   if(g.drawingPreferences?.dimensionStyle)validateDrawingSettings(DIMENSION_STYLE_SCHEMA,g.drawingPreferences.dimensionStyle);if(g.drawingPreferences?.dimensionTypes)validateDrawingSettings(DIMENSION_TYPES_SCHEMA,g.drawingPreferences.dimensionTypes);
   if(g.drawingPreferences?.styleLibrary){validateDrawingSettings(DIMENSION_STYLE_LIBRARY_SCHEMA,g.drawingPreferences.styleLibrary);validateStyleLibrary(g.drawingPreferences.styleLibrary);}if(g.drawingPreferences)dimensionStyle({},g.drawingPreferences);
   validateSpatial(g.spatial);const limits={definitions:512,parameters:4096,features:1024,instances:1024,drawings:256,sources:4,dependencies:512};const ids=new Set();

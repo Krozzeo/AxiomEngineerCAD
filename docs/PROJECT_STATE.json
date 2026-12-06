@@ -7,21 +7,18 @@
     "sha256": "715183bc6e2642bdfd8991b6acc2475deb916cb4b694cd67f870d9b21b0149a4"
   },
   "milestone": {
-    "current": "E5.M4 drawing and live-agent follow-up",
-    "status": "Owner batch implemented; focused domain/UI, Stop/continuation and live gpt-5.6-luna medium evidence passed. Full exact-head acceptance and installation pending.",
-    "ownerAcceptance": "0.5.3 experimental delivered; owner requested the December 3 follow-up after delivery.",
-    "next": "Freeze 0.5.4 candidate; complete Windows/Linux acceptance and immutable experimental/public hardware installation."
+    "current": "E5.M4 drawing quality agent and title blocks follow-up",
+    "status": "Drawing quality implementation with local regression tests and cross-platform acceptance required for publication.",
+    "next": "Validate and publish the experimental installation through Axiom Platform."
   },
   "lastDelivered": {
-    "version": "0.5.3",
-    "commit": "820c061a52f492823bf54e4af4d5714dada6341a",
-    "pullRequest": 35,
-    "releaseUrl": "https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/experimental-pr-35-820c061a52f492823bf54e4af4d5714dada6341a",
-    "acceptanceRun": 47111616355,
-    "publicationRun": 47118731811,
-    "artifactBytes": 100829463,
-    "artifactSha256": "ad46c7a6e362a3408f75cbed6f56e4343d98fb387b82586420ccb7801953161c",
-    "verification": "Complete Windows/Linux492 native each, full browser/PDF/STEP/performance. Public Platform0.1.13 install, Chrome158 NVIDIA GTX1650;679 tracked sources matched, no page errors."
+    "version": "0.5.4",
+    "commit": "c0a9b02f07a44ed557fc49afce0145d7f95b88a1",
+    "pullRequest": 36,
+    "releaseUrl": "https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/experimental-pr-36-c0a9b02f07a44ed557fc49afce0145d7f95b88a1",
+    "acceptanceRun": 47224068786,
+    "publicationRun": 47228566620,
+    "verification": "Full exact-head acceptance and actual public Platform installation completed; see external deliverables/Engineer-E5-M4-0.5.4-delivery.json."
   },
   "constraints": [
     "MASTER_DESIGN is intent; implementation requires code and matching evidence.",
@@ -34,14 +31,14 @@
     "implementation": "IMPLEMENTATION_STATUS.md",
     "handoff": "AI_HANDOFF.md",
     "architecture": "docs/architecture/ADR_REGISTER.md",
-    "currentCadScope": "docs/E5_M4_FOLLOWUP.md",
+    "currentCadScope": "docs/TITLE_BLOCK_AGENT_FOLLOWUP.md",
     "deliveryGate": "docs/MILESTONE_DELIVERY.md",
     "verification": "docs/VERIFICATION.md"
   },
   "candidate": {
-    "version": "0.5.4",
-    "branch": "engineer/e5-m4-live-agent-drawing",
-    "status": "Implementation in progress"
+    "version": "0.5.5",
+    "branch": "engineer/e5-drawing-quality",
+    "status": "Experimental candidate pending exact-head acceptance and publication."
   },
   "previousDelivered": {
     "version": "0.5.0",

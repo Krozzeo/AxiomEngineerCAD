@@ -1,3 +1,11 @@
+## Current work on drawing quality
+
+Drawing quality development is described in [Drawing quality and pilot](docs/DRAWING_QUALITY.md). The model inventory, adaptive composition, printed-page audit, targeted repair and recoverable assistant drafts are implemented locally. The owner requested a pause before running any tests. Pilot results, runtime acceptance and release are pending.
+
+## Earlier owner follow-up: 0.5.5
+
+See docs/TITLE_BLOCK_AGENT_FOLLOWUP.md. Agent quality workflow plus budget checkpoint; isolated native Title Block templates/fields, ISO/ASME field-based presets by sheet, .axiom-titleblock exchange; zoom-fixed hatch warning. Focused automated validation only by explicit owner instruction, no full Windows/Linux acceptance or public release asserted. Last actual public delivery is0.5.4 atc0a9b02 /PR36.
+
 0.5.4 owner batch implemented: see docs/E5_M4_FOLLOWUP.md for scope, focused proof, actual live-model usage and remaining delivery gates. Full exact-head acceptance/public installation pending; last delivered remains 0.5.3.
 
 Current: **0.5.4 / E5.M4 follow-up**, branch `engineer/e5-m4-live-agent-drawing`. Read docs/E5_M4_FOLLOWUP.md and the retained owner request. **0.5.3 / PR35 was publicly delivered**: full Windows/Linux492 native each and complete browser/PDF/STEP/performance, public Platform0.1.13 physical NVIDIA installation with679 tracked source matches. Main/stable remain unchanged. New owner corrections, native Drawing-in-Preview and live visual agent work are in progress, not accepted.
