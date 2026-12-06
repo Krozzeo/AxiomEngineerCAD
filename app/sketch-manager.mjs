@@ -79,7 +79,7 @@ export function createSketchManager({getState,select,hover,remove,removeOperatio
     node.dataset.sketchOperation=operation.id;node.textContent=operation.name;row.append(node);
     const edit=()=>safely(()=>editOperation(operation));
     const chooseOperation=()=>select({kind:'operation',operationId:operation.id,refs:entities.map(e=>({entityId:e.id,role:e.type==='point'?'point':'entity'}))});
-    node.onclick=chooseOperation;node.ondblclick=edit;
+    node.onclick=event=>{if(event.detail<2)chooseOperation();};node.ondblclick=edit;
     node.oncontextmenu=event=>{chooseOperation();popup(event,[['Edit','edit',edit],['Delete','delete',()=>removeOperation(operation.id)]]);};
     node.onpointerenter=()=>hover({kind:'components',refs:entities.map(e=>selection(e,e.type==='point'?'point':'entity'))});
     node.onpointerleave=()=>hover(null);

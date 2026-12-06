@@ -2,6 +2,8 @@
 
 Drawing quality development is described in [Drawing quality and pilot](docs/DRAWING_QUALITY.md). In the current working copy, unsheeted multi-feature parts can be presented in an AI branch before composition. Composition and its independent audit use exact side-view endpoints to locate isolated planar faces and define inclined reliefs. The reported part was recomposed locally with zero blocking audit findings. The assistant reviews the first native sheet immediately, trims older evidence before each provider request, and retains a draft after three correction rounds without reducing the number of blockers. This working copy has not been published.
 
+The 0.5.6 package also includes multi-region extrusions, linked sketch-operation selection and deletion, circular drawing selection, and editable sheet frames and title blocks. It retains explicit document, exchange and review budgets in `src/capacity.mjs`. Platform's separate project-receipt migration is tracked in [Platform PR 14](https://github.com/Krozzeo/AxiomPlatform/pull/14). Native source and proposal limits remain measurable independently of the Platform receipt cache.
+
 ## Earlier owner follow-up: 0.5.5
 
 See docs/TITLE_BLOCK_AGENT_FOLLOWUP.md. Agent quality workflow plus budget checkpoint; isolated native Title Block templates/fields, ISO/ASME field-based presets by sheet, .axiom-titleblock exchange; zoom-fixed hatch warning. Focused automated validation only by explicit owner instruction, no full Windows/Linux acceptance or public release asserted. Last actual public delivery is0.5.4 atc0a9b02 /PR36.
