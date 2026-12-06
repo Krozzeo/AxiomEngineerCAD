@@ -2,6 +2,7 @@ import {auditPrintedSheet,paperInkRecord,printedTextBox,printedScale,sheetScale,
 import {verifyPrintedPdf} from './pdf-page-proof.mjs';
 import {arcWitness,leaderLanding} from './paper-leaders.mjs';
 import {titleBlockSheet} from './title-block.mjs';
+import {frameTemplateContext,placedTitleBlocks,sheetPrintFrame} from './sheet-decorations.mjs';
 import {breakDimensionLine,dimensionLeader,dimensionTextWidth,dimensionTextLayout} from './dimension-geometry.mjs';
 import {dimensionStyle,toleranceLabels,formatDimensionNumber} from './dimension-settings.mjs';
 import {BORDER_STYLES,viewPaper,paperBounds,dimensionLabel,sectionLine,GEOMETRIC_SYMBOLS,angularSector,deviationLabels} from './style.mjs';
@@ -54,10 +55,18 @@ export function renderSheet(sheet,source,{frame=true,recordInk=false,inkOnly=fal
  const arrow=(p,q,out=false,role='leader')=>{const style=activeStyle,specific=style?.[role+'Arrow'],kind=specific&&specific!=='inherit'?specific:style?.arrow??'open';if(kind==='none')return;const d=q.map((x,i)=>x-p[i]),l=Math.hypot(...d)||1,u=d.map(x=>x/l*(out?-1:1)),v=[-u[1],u[0]],length=(style?.arrowLength??2)*(style?.arrowScale==='text-relative'?style.textHeight/3.5:1),width=(style?.arrowWidth??1.3)*(style?.arrowScale==='text-relative'?style.textHeight/3.5:1),color=style?.lineColor??'#172b40',at=(x,y)=>p.map((n,i)=>n+u[i]*x+v[i]*y),triangle=[at(length,width/2),p,at(length,-width/2)];if(kind==='closed-filled')filled(triangle,color);else if(kind==='closed-unfilled')path([...triangle,triangle[0]]);else if(['dot','small-dot'].includes(kind))filled(circlePoints(p,width*(kind==='dot'?.5:.25)),color);else if(kind==='box')path([at(-width/2,-width/2),at(width/2,-width/2),at(width/2,width/2),at(-width/2,width/2),at(-width/2,-width/2)]);else if(['tick','oblique'].includes(kind))path([at(-width,-width),at(width,width)]);else path(triangle);};
  const extension=(a,b,index)=>{const style=activeStyle;if(style?.['suppressExtension'+index])return;const d=b.map((x,i)=>x-a[i]),length=Math.hypot(...d)||1,u=d.map(x=>x/length),start=style?.fixedExtension?b.map((x,i)=>x-u[i]*style.extensionLength):a.map((x,i)=>x+u[i]*(style?.extensionOffset??0)),end=b.map((x,i)=>x+u[i]*(style?.extensionOvershoot??0));activeStyle=style?{...style,lineWidth:style.extensionWidth,lineColor:style.extensionColor,lineStyle:style.extensionStyle}:null;path([start,end]);activeStyle=style;};
  const label=(id,role,p,size,value,style)=>{if([...sheet.views,...(sheet.features??[])].find(x=>x.id===id)?.hiddenLabels?.includes(role))return;const start=svg.length;text(...p,size,value,style);svg.push(`<g data-drawing-label="${xml(id)}" data-label-role="${role}">${svg.splice(start).join('')}</g>`);};
- if(frame&&!annotationOnly)path([[10,10],[w-10,10],[w-10,h-10],[10,h-10],[10,10]]);
+ if(frame&&!annotationOnly&&sheet.frame?.template){
+  const templateSheet=frameTemplateContext(sheet),page=renderSheet(titleBlockSheet(templateSheet),source,{frame:false,recordInk,inkOnly});
+  if(recordInk)for(const obj of page.ink)ink.push({...obj,id:'frame/'+obj.id,type:'frame',order:ink.length});
+  if(!inkOnly){svg.push('<g data-drawing-frame="custom">'+page.fragment+'</g>');ops.push(...page.operations);}
+ }else if(frame&&!annotationOnly){const [l,b,r,t]=sheetPrintFrame(sheet);path([[l,b],[r,b],[r,t],[l,t],[l,b]]);}
  owner={id:'title-block',type:'title-block',titleBlock:true};
- if(!annotationOnly&&sheet.titleBlock.visible&&sheet.titleBlock.template){const page=renderSheet(titleBlockSheet(sheet,sheet.titleBlock.template,{...(baseScale?{scale:printedScale(baseScale)}:{}),...sheet.titleBlock.values}),source,{frame:false,recordInk,inkOnly});if(recordInk)for(const obj of page.ink)ink.push({...obj,id:'title-block/'+obj.id,titleBlock:true,order:ink.length});if(!inkOnly)svg.push(`<g data-title-block="${xml(sheet.titleBlock.template.id)}">${page.fragment}</g>`);if(!inkOnly)ops.push(...page.operations);}
- else if(!annotationOnly&&sheet.titleBlock.visible){const x=Math.max(10,w-190),y=10;path([[x,y],[x,y+30],[w-10,y+30]]);path([[x,y+15],[w-10,y+15]]);text(x+3,y+21,4,sheet.titleBlock.title);text(x+3,y+9,3,`No. ${sheet.titleBlock.number}   Rev. ${sheet.titleBlock.revision}   ${sheet.name}`);text(x+3,y+3,2.3,`${sheet.format} | mm | ${sheet.projection} | source revision ${source.revision}${baseScale?' | scale '+printedScale(baseScale):''}`);}
+ if(!annotationOnly)for(const block of placedTitleBlocks(sheet).filter(block=>block.template)){
+  const page=renderSheet(titleBlockSheet(sheet,block.template,{...(baseScale?{scale:printedScale(baseScale)}:{}),...block.values},block),source,{frame:false,recordInk,inkOnly});
+  if(recordInk)for(const obj of page.ink)ink.push({...obj,id:'title-block/'+(block.id??'main')+'/'+obj.id,titleBlock:true,order:ink.length});
+  if(!inkOnly){svg.push(`<g data-title-block="${xml(block.id??block.template.id)}">${page.fragment}</g>`);ops.push(...page.operations);}
+ }
+ if(!annotationOnly&&sheet.titleBlock.visible&&!sheet.titleBlock.template){const [l,y,r]=sheetPrintFrame(sheet),x=Math.max(l,r-180);path([[x,y],[x,y+30],[r,y+30]]);path([[x,y+15],[r,y+15]]);text(x+3,y+21,4,sheet.titleBlock.title);text(x+3,y+9,3,`No. ${sheet.titleBlock.number}   Rev. ${sheet.titleBlock.revision}   ${sheet.name}`);text(x+3,y+3,2.3,`${sheet.format} | mm | ${sheet.projection} | source revision ${source.revision}${baseScale?' | scale '+printedScale(baseScale):''}`);}
  for(const view of annotationOnly?[]:sheet.views.filter(v=>!v.concealed)){owner={id:view.id,type:'view',viewId:view.id};const start=svg.length,ratio=view.scale[0]/view.scale[1],point=p=>viewPaper(view,p);
   for(const group of ['hidden','visible'])if(group!=='hidden'||view.hiddenLines)for(const edge of view[group]){if(view.hiddenEdges?.includes(edge.id))continue;owner.edgeId=edge.id;const start=svg.length;path(edge.points.map(point),group==='hidden');svg.push(`<g data-drawing-edge="${xml(edge.id)}" data-owner-view="${xml(view.id)}">${svg.splice(start).join('')}</g>`);}
   delete owner.edgeId;

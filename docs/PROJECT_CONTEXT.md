@@ -1,4 +1,4 @@
-Current development extends the drawing assistant with measurement-based planning, printed-page evidence and resumable repairs. See [Drawing quality and pilot](DRAWING_QUALITY.md) for the workflow, supported scope and proposed evaluation. Testing this development requires separate owner authorization.
+The 0.5.6 experimental candidate adds professional capacity updates, sketch and drawing workflow improvements, and fixes the first AI drawing on a multi-extrusion part. See [Drawing quality and pilot](DRAWING_QUALITY.md) for the workflow and [Milestone installation delivery](MILESTONE_DELIVERY.md) for release checks.
 
 Earlier follow-up **0.5.5** covers the Title Block editor, portable templates and zoom-independent hatch warning. See [TITLE_BLOCK_AGENT_FOLLOWUP.md](TITLE_BLOCK_AGENT_FOLLOWUP.md).
 

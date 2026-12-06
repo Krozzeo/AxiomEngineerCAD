@@ -5,8 +5,24 @@ import {resolveDrawingReference,referencePoint} from './features.mjs';
 import {pointAt} from '../sketch/relation-kinds.mjs';
 import {solveParametric} from '../sketch/solver.mjs';
 import {synchronizePatterns} from '../sketch/extended.mjs';
-export const DRAWING_SKETCH_COMMANDS=['constraints.add','constraints.delete','entities.delete','constraint.add','constraint.update','constraint.delete','drag','entities.add','entity.add','entity.update','polygon','split','trim','mirror','conversion','equation-curve.add','spline.chain','pattern','entity.delete'];
+
+export const DRAWING_SKETCH_COMMANDS=['constraints.add','constraints.delete','entities.delete','constraint.add','constraint.update','constraint.delete','drag','entities.add','entity.add','entity.update','polygon','split','trim','mirror','conversion','equation-curve.add','spline.chain','pattern','entity.delete','operation.delete'];
 export function virtualDrawingSketch(feature,graph){return {id:feature.id,definitionId:graph.primaryDefinitionId,type:'sketch-primitives',dependsOn:[],parameterIds:[],data:feature.sketchData};}
+export async function previewPaperSketch(document,{sketchId,data,command,inputs}){
+ const graph=document.native.graph,feature={id:sketchId,viewId:'title-block-view',sketchData:structuredClone(data)};
+ validateDrawingSketch(feature,graph,()=>{});
+ check(DRAWING_SKETCH_COMMANDS.includes(command),'UnsupportedCapability','Unsupported paper sketch command.');
+ const virtual=virtualDrawingSketch(feature,graph),draft={...document,native:{...document.native,graph:{...graph,features:[virtual]}}};
+ const name='cad.sketch.'+command+'.v1',args={...inputs,sketchId};
+ const {registry}=await import('../commands/catalog.mjs');
+ registry.validate(name,args);
+ sketchCommand(draft,name,args);
+ synchronizePatterns(draft.native.graph,sketchId);
+ const solved=await solveParametric(virtual.data,command==='drag'?{drag:{ref:inputs.ref,target:inputs.target,soft:true}}:{});
+ check(solved.valid,'ConstraintConflict','The sketch edit does not satisfy its driving relations.');
+ virtual.data.entities=solved.entities;
+ return {data:virtual.data};
+}
 export function validateDrawingSketch(feature,graph,entityId){check(feature.viewId&&feature.sketchData?.profile===M5_PROFILE&&feature.sketchData.plane.kind==='datum'&&feature.sketchData.plane.role==='xy','InvalidNativeGraph','A drawing sketch requires its view plane and the shared parametric sketch profile.');const sketch=virtualDrawingSketch(feature,graph);validateSketch(sketch,{...graph,features:[sketch]});for(const e of feature.sketchData.entities)entityId(e.id);for(const c of feature.sketchData.constraints)entityId(c.id);}
 export function drawingSketchCommand(value,input,validateTool){
  const drawing=value.native.graph.drawings.find(d=>d.id===input.drawingId),feature=drawing?.sheets[0].features?.find(f=>f.id===input.sketchId&&f.type==='sketch');check(feature?.sketchData,'LostReference','Choose an editable drawing sketch.');check(DRAWING_SKETCH_COMMANDS.includes(input.command),'UnsupportedCapability','This command is not a drawing sketch mutation.');const name='cad.sketch.'+input.command+'.v1',args={...structuredClone(input.inputs),sketchId:feature.id};validateTool(name,args);const sketch=virtualDrawingSketch(feature,value.native.graph),virtual={...value,native:{...value.native,graph:{...value.native.graph,features:[sketch]}}};sketchCommand(virtual,name,args);feature.sketchData=sketch.data;drawing.revision++;

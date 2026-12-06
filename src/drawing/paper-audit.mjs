@@ -29,11 +29,12 @@ export function sameScale(a,b) {
 
 export function titleBlockBounds(sheet) {
   if (!sheet.titleBlock?.visible) return null;
-  const t = sheet.titleBlock.template;
-  const right = sheet.widthMm - 10;
-  return [Math.max(10,right-(t?.widthMm??180)),10,right,10+(t?.heightMm??30)];
+  return blockPlacement(sheet,sheet.titleBlock).bounds;
+
+
 }
 
+import {blockPlacement,sheetPrintFrame} from './sheet-decorations.mjs';
 const round = n => Math.round(n*1000)/1000;
 const inside = (b,r,slack=0) => b[0]>=r[0]-slack && b[1]>=r[1]-slack && b[2]<=r[2]+slack && b[3]<=r[3]+slack;
 const intersects = (a,b,gap=0) => a[0]<b[2]+gap && a[2]>b[0]-gap && a[1]<b[3]+gap && a[3]>b[1]-gap;
@@ -93,7 +94,7 @@ function describeIssues(issues,w,h) {
 
 export function auditPrintedSheet(sheet,ink,source={},options={}) {
   const {widthMm:w,heightMm:h}=sheet;
-  const frame=[10,10,w-10,h-10],title=titleBlockBounds(sheet);
+  const frame=sheetPrintFrame(sheet),title=titleBlockBounds(sheet);
   const issues=[],keys=new Set(),texts=[],strokes=[],envelopes=new Map();
   const limit=options.issueLimit??256;
   const focus=options.focusId;

@@ -16,6 +16,7 @@ import * as cad from 'replicad';
 import {initializeKernel} from '../lab/kernel.mjs';
 import {planeFrame} from '../sketch/profile.mjs';
 import {closedProfile} from './loops.mjs';
+import {FEATURE_PATTERN_INSTANCES} from '../capacity.mjs';
 import {EXTRUSION_TYPE,validateExtrusion} from './profile.mjs';
 import {check} from '../errors.mjs';
 const EPS=1e-6,dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),sub=(a,b)=>a.map((x,i)=>x-b[i]),world=(f,p,z=0)=>f.origin.map((x,i)=>x+f.u[i]*p[0]+f.v[i]*p[1]+f.normal[i]*z);
@@ -50,14 +51,25 @@ export async function regenerateExtrusions(value,{includeMesh=false,includeToolM
   try{if(refine)builder.SimplifyResult(true,true,1e-9);const result=retain(cad.cast(builder.Shape()));validateSolid(result);if(operation==='add')check(result.solids.length<base.solids.length+tool.solids.length,'InvalidGeometry','Unite requires material touching an existing body. Use None to retain a separate body.');if(caps)for(const role of Object.keys(caps))caps[role]=capLineage(builder,caps[role],result);return result;}finally{builder.delete();}
  };
  const booleanChoice=(feature,base,toolShape)=>{let operationState=null,operation=feature.data.operation;if(base&&feature.id===previewBooleanFeatureId){const common=retain(base.intersect(toolShape)),overlap=common.isNull||!common.solids.length?0:cad.measureVolume(common),baseVolume=cad.measureVolume(base);let joins=overlap>EPS;if(!joins&&cad.measureDistanceBetween(base,toolShape)<=1e-7){const fused=retain(base.fuse(toolShape));joins=!fused.isNull&&fused.solids.length<base.solids.length+toolShape.solids.length;}const available={none:true,add:joins,cut:overlap>EPS&&overlap<baseVolume-EPS,intersect:overlap>EPS};operation=available[operation]?operation:'none';operationState={featureId:feature.id,requestedOperation:feature.data.operation,effectiveOperation:operation,available,overlapMm3:overlap};}return {operationState,operation};};
+ const profileTool=(profile,plane,sweep)=>{
+  const shapes=[];
+  try{
+   for(const {outer,holes} of profile.regions){
+    let outline=drawing(outer);
+    for(const hole of holes)outline=outline.cut(drawing(hole));
+    shapes.push(sweep(outline.sketchOnPlane(plane)));
+   }
+   return shapes.length===1?shapes.pop():cad.makeCompound(shapes.map(shape=>shape.clone()));
+  }finally{for(const shape of shapes)shape.delete();}
+ };
  const contactFor=(feature,profile,frame,base,side,body,limitPlane)=>{
   const data=feature.data,angular=data.form==='revolve',sign=(side==='start'?-1:1)*(data.reverse?-1:1),from=side==='end'&&data.limits?.start.mode==='value'?limitValue(data.limits.start,graph,angular):0;
   const sketch=graph.features.find(f=>f.id===data.sketchId),axis=data.axisReference?resolve(data.axisReference):null,line=sketch.data.entities.find(e=>e.id===data.axisId);
   const axisOrigin=angular?(axis?.origin??world(frame,line.a)):null,axisDirection=angular?unit(axis?.direction??sub(world(frame,line.b),axisOrigin)):null;
   const makeTool=distance=>{
    const drawingPlane=new cad.Plane(world(frame,[0,0],angular?0:from*(data.reverse?-1:1)),frame.u,frame.normal);
-   let outline=drawing(profile.outer);for(const hole of profile.holes)outline=outline.cut(drawing(hole));
-   try{const work=outline.sketchOnPlane(drawingPlane);if(!angular)return work.extrude(distance*sign);let tool=work.revolve(axisDirection.map(n=>n*sign),{origin:axisOrigin,angle:distance});if(from)tool=tool.rotate(from*(data.reverse?-1:1),axisOrigin,axisDirection);return tool;}
+
+   try{return profileTool(profile,drawingPlane,work=>{if(!angular)return work.extrude(distance*sign);let tool=work.revolve(axisDirection.map(n=>n*sign),{origin:axisOrigin,angle:distance});if(from){const rotated=tool.rotate(from*(data.reverse?-1:1),axisOrigin,axisDirection);tool.delete();tool=rotated;}return tool;});}
    finally{drawingPlane.delete();}
   };
   const maximum=angular?360-Math.abs(from):Math.max(1,...base.shape.boundingBox.bounds.flatMap(p=>p.map((n,i)=>Math.abs(n-frame.origin[i]))))*4;
@@ -86,7 +98,7 @@ export async function regenerateExtrusions(value,{includeMesh=false,includeToolM
   const caps={top:{state:'LostReference',candidates:0},bottom:{state:'LostReference',candidates:0}},result={shape,toolShape:layers[0]?.shape??shape,finishingLayers:layers,feature,profile:base.profile,frame:base.frame,caps,volumeMm3:volume,areaMm2:cad.measureArea(shape)};memo.set(feature.id,result);return result;
  }
  if(feature.data.form==='repeat'){
-  const settings=structuredClone(feature.data.repeat);for(const key of ['count','offsetMm','angleDeg'])if(settings[key+'ParameterId']){const parameter=graph.parameters.find(p=>p.id===settings[key+'ParameterId']);check(parameter&&parameter.unit===({count:'scalar',offsetMm:'mm',angleDeg:'rad'}[key]),'InvalidUnits','Pattern driver has an incompatible unit.');settings[key]=parameter.value*(key==='angleDeg'?180/Math.PI:1);}check(Number.isInteger(settings.count)&&settings.count>=2&&settings.count<=32&&Number.isFinite(settings.offsetMm)&&Number.isFinite(settings.angleDeg)&&(settings.kind!=='linear'||Math.abs(settings.offsetMm)>1e-6)&&(settings.kind!=='circular'||Math.abs(settings.angleDeg)>1e-6&&(Math.abs(settings.angleDeg)<360||settings.distribution==='total'&&Math.abs(settings.angleDeg)<=360)),'InvalidGeometry','Pattern parameters must define a supported integer count and nonzero spacing.');const sources=(settings.sourceFeatureIds??[settings.sourceFeatureId]).map(id=>build(graph.features.find(f=>f.id===id))),base=build(graph.features.find(f=>f.id===feature.data.baseFeatureId));
+  const settings=structuredClone(feature.data.repeat);for(const key of ['count','offsetMm','angleDeg'])if(settings[key+'ParameterId']){const parameter=graph.parameters.find(p=>p.id===settings[key+'ParameterId']);check(parameter&&parameter.unit===({count:'scalar',offsetMm:'mm',angleDeg:'rad'}[key]),'InvalidUnits','Pattern driver has an incompatible unit.');settings[key]=parameter.value*(key==='angleDeg'?180/Math.PI:1);}check(Number.isInteger(settings.count)&&settings.count>=2&&settings.count<=FEATURE_PATTERN_INSTANCES&&Number.isFinite(settings.offsetMm)&&Number.isFinite(settings.angleDeg)&&(settings.kind!=='linear'||Math.abs(settings.offsetMm)>1e-6)&&(settings.kind!=='circular'||Math.abs(settings.angleDeg)>1e-6&&(Math.abs(settings.angleDeg)<360||settings.distribution==='total'&&Math.abs(settings.angleDeg)<=360)),'InvalidGeometry','Pattern parameters must define a supported integer count and nonzero spacing.');const sources=(settings.sourceFeatureIds??[settings.sourceFeatureId]).map(id=>build(graph.features.find(f=>f.id===id))),base=build(graph.features.find(f=>f.id===feature.data.baseFeatureId));
   const reference=settings.reference?resolve(settings.reference):null;const step=(settings.reverse?-1:1)*patternStep(settings.kind,settings.distribution??'step',settings.kind==='circular'?settings.angleDeg*Math.PI/180:settings.offsetMm,settings.count),offset=settings.kind==='circular'?step*180/Math.PI:step;
   const axis=reference?(settings.kind==='mirror'?reference.normal:reference.direction):['x','y','z'].map(key=>key===settings.axis?1:0);
   check(axis,'InvalidGeometry','Choose a plane for mirroring or a straight axis for a pattern.');
@@ -104,9 +116,9 @@ export async function regenerateExtrusions(value,{includeMesh=false,includeToolM
   const result={shape,toolShape,tools,operationState,feature,profile:sources[0].profile,frame:sources[0].frame,caps,volumeMm3:cad.measureVolume(shape),areaMm2:cad.measureArea(shape)};
   memo.set(feature.id,result);return result;
  }
- const sketch=graph.features.find(f=>f.id===feature.data.sketchId),profile=closedProfile(sketch.data),frame=planeFrame(sketch,graph),base=feature.data.baseFeatureId?build(graph.features.find(f=>f.id===feature.data.baseFeatureId)):null,span=operationSpan(feature.data,graph,frame,base,resolve,profile,(side,body,plane)=>contactFor(feature,profile,frame,base,side,body,plane)),plane=new cad.Plane(world(frame,[0,0],feature.data.form==='revolve'?0:span.start*(feature.data.reverse?-1:1)),frame.u,frame.normal);let profileDrawing=drawing(profile.outer);for(const hole of profile.holes)profileDrawing=profileDrawing.cut(drawing(hole));let shape,revolve=feature.data.form==='revolve',expectedRevolve;
+ const sketch=graph.features.find(f=>f.id===feature.data.sketchId),profile=closedProfile(sketch.data),frame=planeFrame(sketch,graph),base=feature.data.baseFeatureId?build(graph.features.find(f=>f.id===feature.data.baseFeatureId)):null,span=operationSpan(feature.data,graph,frame,base,resolve,profile,(side,body,plane)=>contactFor(feature,profile,frame,base,side,body,plane)),plane=new cad.Plane(world(frame,[0,0],feature.data.form==='revolve'?0:span.start*(feature.data.reverse?-1:1)),frame.u,frame.normal);let shape,revolve=feature.data.form==='revolve',expectedRevolve;
  try{
-  const work=profileDrawing.sketchOnPlane(plane);
+
   if(revolve){
    const source=feature.data.axisReference?resolve(feature.data.axisReference):null,axis=sketch.data.entities.find(e=>e.id===feature.data.axisId);
    check(!source||source.kind==='line','InvalidGeometry','A revolution axis must be straight.');
@@ -114,13 +126,13 @@ export async function regenerateExtrusions(value,{includeMesh=false,includeToolM
    check(Math.abs(dot(direction,frame.normal))<1e-7&&Math.abs(dot(sub(origin,frame.origin),frame.normal))<1e-6,'InvalidGeometry','The revolution axis must lie in the sketch plane.');
    const local=p=>[dot(sub(p,frame.origin),frame.u),dot(sub(p,frame.origin),frame.v)],axisA=local(origin),axisB=local(origin.map((n,i)=>n+direction[i])),delta=sub(axisB,axisA),length=Math.hypot(...delta),radial=[-delta[1]/length,delta[0]/length];
    const distance=point=>dot(sub(point,axisA),radial);
-   const bounds=[profile.outer,...profile.holes].flatMap(loop=>loop.kind==='circle'?[distance(loop.center)-loop.radius,distance(loop.center)+loop.radius]:loop.kind==='curved'?loop.edges.flatMap(e=>e.type==='arc'?Array.from({length:65},(_,i)=>distance(arcPoint(e,i/64))):[distance(e.a),distance(e.b)]):loop.points.map(distance));
+   const bounds=profile.loops.flatMap(loop=>loop.kind==='circle'?[distance(loop.center)-loop.radius,distance(loop.center)+loop.radius]:loop.kind==='curved'?loop.edges.flatMap(e=>e.type==='arc'?Array.from({length:65},(_,i)=>distance(arcPoint(e,i/64))):[distance(e.a),distance(e.b)]):loop.points.map(distance));
    check(Math.min(...bounds)>=-EPS||Math.max(...bounds)<=EPS,'InvalidGeometry','A revolve profile cannot cross its axis.');
    expectedRevolve=profile.area*Math.abs(distance(profile.centroid))*(span.end-span.start)*Math.PI/180;
-   shape=work.revolve(direction.map(n=>n*(feature.data.reverse?-1:1)),{origin,angle:span.end-span.start});
+   shape=profileTool(profile,plane,work=>work.revolve(direction.map(n=>n*(feature.data.reverse?-1:1)),{origin,angle:span.end-span.start}));
    if(span.start)shape=shape.rotate(span.start*(feature.data.reverse?-1:1),origin,direction);
-  }else shape=work.extrude((span.end-span.start)*(feature.data.reverse?-1:1));
- }finally{plane.delete();}retained.push(shape);const expectedVolume=revolve?expectedRevolve:profile.area*(span.end-span.start),expectedArea=revolve?cad.measureArea(shape):2*profile.area+profile.perimeter*(span.end-span.start),near=(a,b)=>Math.abs(a-b)<=Math.max(1e-5,Math.abs(b)*1e-8);check(near(cad.measureVolume(shape),expectedVolume)&&near(cad.measureArea(shape),expectedArea),'InvalidGeometry','OCCT extrusion differs from independent profile area/perimeter oracles.');const physical=cad.measureShapeVolumeProperties(shape);try{const expectedCenter=world(frame,profile.centroid,(span.start+span.end)*(feature.data.reverse?-1:1)/2);check(revolve||physical.centerOfMass.every((x,i)=>Math.abs(x-expectedCenter[i])<1e-6),'InvalidGeometry','Exact volume centroid differs from the independent profile oracle.');}finally{physical.delete();}if(span.clips.length)shape=trimTool(shape,span,frame,feature.data.reverse,retain);const toolShape=shape;const {operationState,operation}=booleanChoice(feature,base?.shape,toolShape);let caps=Object.fromEntries(['top','bottom'].map(role=>{if(revolve||span.clips.length||feature.data.limits&&Object.values(feature.data.limits).some(l=>!['value','symmetric'].includes(l.mode)))return [role,{state:'LostReference',candidates:0}];const matches=capMatches(shape,capFrame(feature,graph,role));check(matches.length===1,'AmbiguousReference','The initial extrusion cap is not unique.');return [role,{state:'ResolvedStable',candidates:1,element:matches[0]}];}));if(base){
+  }else shape=profileTool(profile,plane,work=>work.extrude((span.end-span.start)*(feature.data.reverse?-1:1)));
+ }finally{plane.delete();}retained.push(shape);const expectedVolume=revolve?expectedRevolve:profile.area*(span.end-span.start),expectedArea=revolve?cad.measureArea(shape):2*profile.area+profile.perimeter*(span.end-span.start),near=(a,b)=>Math.abs(a-b)<=Math.max(1e-5,Math.abs(b)*1e-8);check(near(cad.measureVolume(shape),expectedVolume)&&near(cad.measureArea(shape),expectedArea),'InvalidGeometry','OCCT extrusion differs from independent profile area/perimeter oracles.');const physical=cad.measureShapeVolumeProperties(shape);try{const expectedCenter=world(frame,profile.centroid,(span.start+span.end)*(feature.data.reverse?-1:1)/2);check(revolve||physical.centerOfMass.every((x,i)=>Math.abs(x-expectedCenter[i])<1e-6),'InvalidGeometry','Exact volume centroid differs from the independent profile oracle.');}finally{physical.delete();}if(span.clips.length)shape=trimTool(shape,span,frame,feature.data.reverse,retain);const toolShape=shape;const {operationState,operation}=booleanChoice(feature,base?.shape,toolShape);let caps=Object.fromEntries(['top','bottom'].map(role=>{if(revolve||span.clips.length||feature.data.limits&&Object.values(feature.data.limits).some(l=>!['value','symmetric'].includes(l.mode)))return [role,{state:'LostReference',candidates:0}];const matches=capMatches(shape,capFrame(feature,graph,role));if(matches.length!==1)return [role,{state:matches.length?'AmbiguousReference':'LostReference',candidates:matches.length}];return [role,{state:'ResolvedStable',candidates:1,element:matches[0]}];}));if(base){
  const previous=shape,volume=cad.measureVolume(base.shape),toolVolume=cad.measureVolume(toolShape);
  shape=combine(base.shape,toolShape,operation,caps,!!feature.data.refined);
  const output=cad.measureVolume(shape);

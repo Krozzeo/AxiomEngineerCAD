@@ -1,6 +1,6 @@
 ## Current work on drawing quality
 
-Drawing quality development is described in [Drawing quality and pilot](docs/DRAWING_QUALITY.md). The model inventory, adaptive composition, printed-page audit, targeted repair and recoverable assistant drafts are implemented locally. The owner requested a pause before running any tests. Pilot results, runtime acceptance and release are pending.
+See [Drawing quality and pilot](docs/DRAWING_QUALITY.md). The latest local fix covers the first drawing on a multi-extrusion part, isolated and oblique planar faces with exact side-view evidence, overly large stateless requests, and repeated repair attempts without progress. The original reported model reproduced the two audit blockers in a local read-only run and passed recomposition with both faces dimensioned. The assistant's provider and browser checks use scripted responses. User files and the installed release remain untouched.
 
 ## Earlier owner follow-up: 0.5.5
 

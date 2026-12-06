@@ -1,3 +1,4 @@
+import {NATIVE_DOCUMENT_BYTES} from '../capacity.mjs';
 import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {atomicJson} from 'axiom-platform/files';
@@ -20,7 +21,7 @@ export class VersionSeries {
   }
   async read(){
     await this.archive.storage();let index;
-    try{index=this.validate(await readJson(this.file,2*1024*1024));}
+    try{index=this.validate(await readJson(this.file,NATIVE_DOCUMENT_BYTES));}
     catch(error){
       if(error.code!=='ENOENT')throw error;
       const legacy=await this.archive.read(),version=await this.archive.archive(this.doc.value);
@@ -29,7 +30,7 @@ export class VersionSeries {
       this.validate(index);await atomicJson(this.file,index);
     }
     if(index.pending){
-      const disk=await readJson(this.doc.path,2*1024*1024),current=hash(disk);
+      const disk=await readJson(this.doc.path,NATIVE_DOCUMENT_BYTES),current=hash(disk);
       if(current===index.pending.afterHash){index=this.validate(index.pending.next);await atomicJson(this.file,index);}
       else if(current===index.pending.beforeHash){delete index.pending;await atomicJson(this.file,index);}
       else check(false,'RecoveryRequired','Resolve the interrupted version change before continuing.');
@@ -45,7 +46,7 @@ export class VersionSeries {
     const pending={...old,pending:{beforeHash:hash(this.doc.saved),afterHash:hash(candidate),next}};
     await atomicJson(this.file,pending);
     try{this.doc.value=structuredClone(candidate);await this.doc.save(candidate.revision);await atomicJson(this.file,next);if(hash(before)!==hash(candidate))this.doc.commands.history.record(before,candidate);}
-    catch(error){const disk=await readJson(this.doc.path,2*1024*1024);if(hash(disk)===pending.pending.beforeHash){this.doc.value=before;await atomicJson(this.file,old);}throw error;}
+    catch(error){const disk=await readJson(this.doc.path,NATIVE_DOCUMENT_BYTES);if(hash(disk)===pending.pending.beforeHash){this.doc.value=before;await atomicJson(this.file,old);}throw error;}
     return next;
   }
   resolve(index,id){const seen=new Set();while(!index.nodes.some(n=>n.id===id)){check(!seen.has(id),'IntegrityError','Deleted-version replacement cycle.');seen.add(id);const tombstone=index.removed.find(n=>n.id===id);check(tombstone,'LostReference','This version is not available in the source.');id=tombstone.replacementId;}return index.nodes.find(n=>n.id===id);}

@@ -1,5 +1,5 @@
 import {changedDrawingSheets,prepareDrawingReview} from './drawing-review.mjs';
-import {DRAWING_AGENT_POLICY,drawingBudgetCheckpoint} from './drawing-agent-policy.mjs';
+import {DRAWING_AGENT_POLICY,compactProviderInput,drawingBudgetCheckpoint} from './drawing-agent-policy.mjs';
 import {AssistantVisual} from './assistant-visual.mjs';
 import {randomUUID} from 'node:crypto';
 import {dirname,join} from 'node:path';
@@ -197,6 +197,8 @@ export class CadAssistant {
       +'\nAvailable CAD tools when sharing is enabled: '+[...readable,...writable].join(', ');
     const retained=task.proposalId&&this.commands.proposals.get(task.proposalId);let actor=retained?{kind:'agent',id:retained.owner,grantId:randomUUID(),effects:['ReadOnly','LocalProposal']}:undefined,proposal=retained?{id:retained.id,revision:retained.revision}:undefined,completed=false,paperReview=null,visualChecked=false,changedProposal=false,budgetReminder=false;
     const failedWrites=new Set();
+    let blockedRequests=0,lastBlockingCount=Infinity,requestsWithoutSheet=0;
+    const auditProblems=()=>[...new Set((paperReview?.issues??[]).filter(issue=>issue.severity==='error').map(issue=>issue.message))].slice(0,4).join(' ');
     const keepDraft=reason=>{
       const branch=proposal&&this.commands.proposals.get(proposal.id);
       if(!branch?.commands.length)return false;
@@ -211,13 +213,20 @@ export class CadAssistant {
         check(!settings.maxProjectTokens||this.usage<settings.maxProjectTokens,'ResourceLimit','Project token budget reached.');
         check(!settings.maxTaskTokens||this.usage-task.startUsage<settings.maxTaskTokens,'ResourceLimit','Task token budget reached.');
         check(peer.state.epoch===account.epoch,'RevisionConflict','The Platform connection changed.');
-        if(phase==='execute'&&task.deliverable==='drawing'&&proposal&&paperReview?.revision!==proposal.revision&&
-            drawingBudgetCheckpoint(settings,this.usage-task.startUsage,task.requests)){
+        if(phase==='execute'&&proposal&&paperReview?.revision!==proposal.revision){
           const branch=this.commands.proposals.get(proposal.id),scopes=changedDrawingSheets(branch,task);
           if(scopes.length){
             const review=await prepareDrawingReview({assistant:this,actor,proposal,task,signal,visual:task.visual,scopes});
             paperReview=review.result;input.push({role:'user',content:review.content});
+            if(paperReview.blocking<lastBlockingCount)blockedRequests=0;
+            lastBlockingCount=Math.min(lastBlockingCount,paperReview.blocking);
           }
+        }
+        if(paperReview?.blocking&&blockedRequests>=3&&keepDraft(auditProblems()||'Three correction rounds left blocking drawing checks.'))return;
+        if(paperReview?.blocking)blockedRequests++;
+        if(phase==='execute'&&task.deliverable==='drawing'&&!paperReview){
+          check(requestsWithoutSheet<3,'IncompleteDrawing','The assistant could not create a native sheet after three attempts. Review the latest CAD tool error.');
+          requestsWithoutSheet++;
         }
         if(phase==='execute'&&!budgetReminder&&drawingBudgetCheckpoint(settings,this.usage-task.startUsage,task.requests)){budgetReminder=true;input.push({role:'user',content:'Budget checkpoint: reserve the remaining work for audit and visual correction. Reuse existing geometry; avoid additional exploratory reads. Report any residual limitations honestly.'});}
         task.requests++;
@@ -225,7 +234,7 @@ export class CadAssistant {
           settings.maxTaskTokens?settings.maxTaskTokens-(this.usage-task.startUsage):Infinity,
           settings.maxProjectTokens?settings.maxProjectTokens-this.usage:Infinity]);
         const outputLimit=Math.min(settings.maxOutputTokens||Infinity,remainingTokens);
-        const response=await peer.request('/responses',{signal,body:{model,store:false,input,instructions,
+        const response=await peer.request('/responses',{signal,body:{model,store:false,input:compactProviderInput(input,instructions),instructions,
           tools:phase==='plan'?[referenceTool,planTool,...(task.share?[commandTool]:[])]:[referenceTool,commandTool,...(task.share&&!task.svg?[composeTool]:[]),...(task.visual?[captureTool]:[])],...(Number.isFinite(outputLimit)?{max_output_tokens:Math.max(1,outputLimit)}:{}),
           ...(account.provider==='openai'&&effort!=='default'?{include:['reasoning.encrypted_content']}:{}) ,
           ...(effort!=='default'?{reasoning:{effort}}:{})}});
@@ -319,8 +328,8 @@ export class CadAssistant {
       check(false,'ResourceLimit','Assistant request limit reached.');
     }catch(error){
       const branch=proposal&&this.commands.proposals.get(proposal.id);
-      const interrupted=error.code==='ResourceLimit'||signal.reason?.name==='TimeoutError'||['IncompleteDrawing','OperationFailed','LostReference','ResultUnknown','UnsupportedCapability','NeedsClarification'].includes(error.code);
-      if(phase==='execute'&&interrupted&&!this.active?.signal.aborted&&branch&&changedDrawingSheets(branch,task).length&&keepDraft(error.message))return;
+      const interrupted=error.code==='ResourceLimit'||signal.reason?.name==='TimeoutError'||['IncompleteDrawing','OperationFailed','LostReference','ResultUnknown','UnsupportedCapability','NeedsClarification','AX_AI_0001'].includes(error.code);
+      if(phase==='execute'&&interrupted&&!this.active?.signal.aborted&&branch&&changedDrawingSheets(branch,task).length&&keepDraft([error.message,auditProblems()].filter(Boolean).join(' ')))return;
       throw error;
     }finally{
       if(!completed&&proposal&&changedProposal){

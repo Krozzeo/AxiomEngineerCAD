@@ -77,9 +77,10 @@ const boxesMeet=(a,b)=>a[0].every((n,i)=>n<=b[1][i]+EPS&&b[0][i]<=a[1][i]+EPS);
 function inspectFaces(shape){
  const result=[],handles=shape.faces;
  try{for(const face of handles){
-  const type=face.geomType,edges=face.edges,arcs=[],allKeys=[],areaMm2=cad.measureArea(face);
+  const type=face.geomType,edges=face.edges,arcs=[],allKeys=[],vertices=[],areaMm2=cad.measureArea(face);
   try{for(const edge of edges){
    allKeys.push(edge.hashCode);
+   if(type==='PLANE')vertices.push(tuple(edge.pointAt(0)),tuple(edge.pointAt(1)));
    if(edge.geomType!=='CIRCLE')continue;
    const points=Array.from({length:13},(_,i)=>tuple(edge.pointAt(i/12)));
    const curve=circleWitness(points);
@@ -89,7 +90,7 @@ function inspectFaces(shape){
   if(type==='PLANE'){
    const normal=unit(tuple(face.normalAt()));
    const outer=edgeKeys(face.clone().outerWire());
-   result.push({id:faceId,type,areaMm2,point,normal,outer,allKeys,arcs,boundsMm});
+   result.push({id:faceId,type,areaMm2,point,normal,outer,allKeys,arcs,boundsMm,vertices});
   }else{
    const geometry=surfaceReference(face,areaMm2)?.geometry;
    const vertices=geometry?.kind==='cone'?face.vertices:[];
@@ -359,12 +360,12 @@ function recognize(shape,graph,history,base,finishing){
    if(!features.some(f=>f.id===ids[0]))features.push({id:ids[0],kind:'chamfer',sourceFeatureId:ids[0]});
   }
  }
- // A singleton oblique plane may define a wedge or a notch; a bounding box does
- // not communicate its angle. Leave a targeted open requirement if its feature is unknown.
+ const localPlaneFacts=[];
  for(const p of planes){
   if(chamferFaces.has(p.id)||planes.some(other=>other!==p&&parallel(p.normal,other.normal)))continue;
   if(features.some(f=>f.ends?.some(e=>e.faceId===p.id)))continue;
-  unknowns.push({code:'UnclassifiedPlane',featureId:p.id,message:'An inclined or isolated face needs a verified angular and location definition.'});
+  localPlaneFacts.push({id:p.id+':location',kind:'local-plane',featureId:p.id,required:true,
+   label:'Location and orientation of the local planar face',normal:p.normal,vertices:faces.find(f=>f.id===p.id).vertices});
  }
  const topologyIds=new Map(features.map(f=>[f.id,f]));
  nameNativeCylinders(features,history,graph);
@@ -381,5 +382,5 @@ function recognize(shape,graph,history,base,finishing){
  const family=dominantBoss?'turned':planes.length?'prismatic':'unsupported',sourceKind=history.some(f=>f.type===STEP_TYPE)?'STEP':'native';
  if(sourceKind==='STEP')unknowns.push({code:'StepProductIntent',severity:'info',message:'The STEP import supplies nominal B-Rep geometry. Approved PMI, fits and material specifications have not been imported as semantic requirements.'});
  return {...base,family,sourceKind,planes,features,patterns,unknowns,solidCount,boundsMm,
-   facts:manufactureFacts(features,planes,patterns)};
+   facts:[...manufactureFacts(features,planes,patterns),...localPlaneFacts]};
 }

@@ -78,7 +78,7 @@ function attachSnap(feature,from,to){
  feature.data.constraints.push({id:derivedId(feature.id,'snap',from.entityId,from.role,to.entityId,to.role),type:'coincident',refs:[structuredClone(from),structuredClone(to)],driving:true,value:null});
 }
 export function sketchCommand(next,name,input){const g=next.native.graph;
- if(name==='cad.sketch.create.v1'){check(g.definitions.some(d=>d.id===input.definitionId),'LostReference','Sketch definition is missing.');check(g.features.filter(f=>f.type===SKETCH_TYPE).length<16,'ResourceLimit','At most sixteen editable sketches.');const p=structuredClone(input.plane),face=p.kind==='face';g.features.push({id:input.sketchId,definitionId:input.definitionId,type:SKETCH_TYPE,dependsOn:face||p.producerId?[p.producerId]:[],parameterIds:[],data:{profile:input.profile??SKETCH_PROFILE,name:input.name,plane:p,entities:[],...(isParametric(input.profile)?{constraints:[]}: {})},...(face?{selector:{producerId:p.producerId,role:p.role,kind:'face',kernel:KERNEL,state:'ResolvedStable'}}:{})});return;}
+ if(name==='cad.sketch.create.v1'){check(g.definitions.some(d=>d.id===input.definitionId),'LostReference','Sketch definition is missing.');const p=structuredClone(input.plane),face=p.kind==='face';g.features.push({id:input.sketchId,definitionId:input.definitionId,type:SKETCH_TYPE,dependsOn:face||p.producerId?[p.producerId]:[],parameterIds:[],data:{profile:input.profile??SKETCH_PROFILE,name:input.name,plane:p,entities:[],...(isParametric(input.profile)?{constraints:[]}: {})},...(face?{selector:{producerId:p.producerId,role:p.role,kind:'face',kernel:KERNEL,state:'ResolvedStable'}}:{})});return;}
  if(input.externalEntities?.length){
   check(['cad.sketch.constraint.add.v1','cad.sketch.constraint.update.v1','cad.sketch.constraints.add.v1','cad.sketch.entity.add.v1','cad.sketch.drag.v1','cad.sketch.mirror.v1','cad.sketch.pattern.v1'].includes(name),'InvalidInput','External references accompany a sketch edit.');
   const refs=[...(input.constraint?.refs??[]),...(input.constraints??[]).flatMap(c=>c.refs),...(input.snaps??[]).map(s=>s.to),...(input.snapTarget?[input.snapTarget]:[]),...(input.axisId?[{entityId:input.axisId}]:[]),...(input.reference?[input.reference]:[])];
@@ -89,7 +89,16 @@ export function sketchCommand(next,name,input){const g=next.native.graph;
  if(name==='cad.sketch.constraints.add.v1'){check(Array.isArray(input.constraints)&&input.constraints.length<=32&&input.constraints.length>0,'InvalidInput','Provide 1–32 relations.');for(const constraint of input.constraints)sketchCommand(next,'cad.sketch.constraint.add.v1',{sketchId:input.sketchId,constraint});return;}
  if(name==='cad.sketch.constraints.delete.v1'){check(new Set(input.constraintIds).size===input.constraintIds.length&&input.constraintIds.length>0,'InvalidInput','Provide unique relation IDs.');for(const constraintId of input.constraintIds)sketchCommand(next,'cad.sketch.constraint.delete.v1',{sketchId:input.sketchId,constraintId});return;}
  if(name==='cad.sketch.entities.delete.v1'){check(new Set(input.entityIds).size===input.entityIds.length&&input.entityIds.length>0,'InvalidInput','Provide unique entity IDs.');for(const entityId of input.entityIds)sketchCommand(next,'cad.sketch.entity.delete.v1',{sketchId:input.sketchId,entityId});return;}
- const f=sketchOf(next,input.sketchId);if(name==='cad.sketch.upgrade.v1'){upgradeSketch(f,input.profile??PARAMETRIC_PROFILE);return;}if(name==='cad.sketch.delete.v1'){check(!g.features.some(x=>x.dependsOn.includes(f.id)),'LostReference','Delete dependent features before deleting this sketch.');g.features.splice(g.features.indexOf(f),1);return;}
+ const f=sketchOf(next,input.sketchId);
+ if(name==='cad.sketch.operation.delete.v1'){
+  const {data}=f,id=input.operationId;
+  const operation=[...(data.patterns??[]),...(data.mirrors??[]),...(data.conversions??[])].find(o=>o.id===id);
+  const generated=operation?(operation.generated??operation.entityIds):data.entities.filter(e=>e.type==='equation-curve'&&e.id===id||e.converted&&'legacy-'+e.id===id).map(e=>e.id);
+  check(generated?.length,'LostReference','Sketch operation is missing.');
+  for(const entityId of [...generated])if(data.entities.some(e=>e.id===entityId))removeSketchEntity(data,f.id,entityId);
+  return;
+ }
+ if(name==='cad.sketch.upgrade.v1'){upgradeSketch(f,input.profile??PARAMETRIC_PROFILE);return;}if(name==='cad.sketch.delete.v1'){check(!g.features.some(x=>x.dependsOn.includes(f.id)),'LostReference','Delete dependent features before deleting this sketch.');g.features.splice(g.features.indexOf(f),1);return;}
  if(name==='cad.sketch.spline.chain.v1'){
   check(f.data.profile===M5_PROFILE,'UnsupportedCapability','Upgrade the sketch before fitting splines.');
   let previous=input.previousId?f.data.entities.find(e=>e.id===input.previousId):null;

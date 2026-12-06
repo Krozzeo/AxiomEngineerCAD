@@ -34,7 +34,7 @@ export async function prepareDrawingReview({assistant,actor,proposal,task,signal
     if(visual){
       const region=detailRegion(audit.items.find(i=>i.regionMm),page);
       for(const regionMm of [null,...(region?[region]:[])]){
-        const shot=await assistant.visual.request({panel:'drawing',proposal,signal,width:1280,height:960,
+        const shot=await assistant.visual.request({panel:'drawing',proposal,signal,width:960,height:720,
           print:{...scope,pdfHash:audit.pdfHash,pageNumber:page.pageNumber,regionMm}});
         images.push({type:'input_text',text:JSON.stringify({...scope,pageNumber:page.pageNumber,regionMm,source:'Current exported PDF'})},
           {type:'input_image',image_url:'data:image/png;base64,'+shot.base64});

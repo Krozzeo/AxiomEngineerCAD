@@ -1,5 +1,6 @@
 import {hash} from '../native/schema.mjs';
 import {circularWitnesses,conicalRimWitnesses} from './manufacturing.mjs';
+import {planarFaceWitnesses} from './planar-witnesses.mjs';
 
 export const dot = (a,b) => a.reduce((n,x,i)=>n+x*b[i],0);
 export const distance = (a,b) => Math.hypot(...a.map((x,i)=>x-b[i]));
@@ -56,7 +57,9 @@ function viewInformation(v,m) {
     if(witnesses.length)support.add(feature.id);
     if(feature.kind==='hole'&&feature.termination==='blind'&&witnesses.some(w=>feature.ends[w.endIndex]?.kind==='open'))support.add(feature.id+'/entry');
   }
-  for(const f of m.facts)if(f.kind==='plane-spacing' && stationAxis(f.axis,v))support.add(f.id);
+  for(const f of m.facts){
+    if(f.kind==='plane-spacing'&&stationAxis(f.axis,v)||f.kind==='local-plane'&&planarFaceWitnesses(f,v).length)support.add(f.id);
+  }
   for(const e of v.visible)if(e.chamfer?.featureId)support.add('finish/'+e.chamfer.featureId);
   return support;
 }

@@ -1,6 +1,6 @@
 ## Drawing quality development
 
-Drawing quality development is described in [Drawing quality and pilot](docs/DRAWING_QUALITY.md). The model inventory, adaptive composition, printed-page audit, targeted repair and recoverable assistant drafts are implemented locally. The owner requested a pause before running any tests. Pilot results, runtime acceptance and release are pending.
+Drawing quality development is described in [Drawing quality and pilot](docs/DRAWING_QUALITY.md). In the current working copy, unsheeted multi-feature parts can be presented in an AI branch before composition. Composition and its independent audit use exact side-view endpoints to locate isolated planar faces and define inclined reliefs. The reported part was recomposed locally with zero blocking audit findings. The assistant reviews the first native sheet immediately, trims older evidence before each provider request, and retains a draft after three correction rounds without reducing the number of blockers. This working copy has not been published.
 
 ## Earlier owner follow-up: 0.5.5
 

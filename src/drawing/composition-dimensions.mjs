@@ -2,6 +2,7 @@ import {annotationState,referencePoint} from './features.mjs';
 import {viewPaper,paperBounds} from './style.mjs';
 import {circularWitnesses,conicalRimWitnesses,coneAngleWitnesses} from './manufacturing.mjs';
 import {viewId,stationAxis,projectPoint,dot,distance} from './composition-views.mjs';
+import {planarFaceWitnesses} from './planar-witnesses.mjs';
 
 const EPS=1e-5;
 const linearModes=['horizontal','vertical'];
@@ -110,6 +111,11 @@ export function defineDrawingDimensions(id,views,primary,model,graph,input){
     const feature={id:viewId(id,'center-'+features.length),name:'Center marks',type:'centerline',viewId:view.id,
       positionMm:viewPaper(view,edges[0].circle.center),references,centerMode:kind};
     if(annotationState(feature,views,graph.parameters).state==='Resolved'){features.push(feature);centerKeys.add(key);}
+  }
+  for(const fact of model.facts.filter(f=>f.kind==='local-plane')){
+    const choices=infoViews.map(view=>({view,pairs:planarFaceWitnesses(fact,view)})).filter(x=>x.pairs.length);
+    const best=choices.sort((a,b)=>a.pairs.length-b.pairs.length)[0];
+    if(best)for(const pair of best.pairs)add('Local face location',pair.mode,best.view,pair.references,[fact.id]);
   }
   for(const fact of model.facts.filter(f=>f.kind==='plane-spacing')){
     const options=infoViews.filter(v=>!v.detail).map(v=>stationPair(v,fact,model)).filter(Boolean);

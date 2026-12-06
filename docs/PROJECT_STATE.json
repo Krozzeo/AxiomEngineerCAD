@@ -8,7 +8,7 @@
   },
   "milestone": {
     "current": "E5.M4 drawing quality agent and title blocks follow-up",
-    "status": "Drawing quality implementation with local regression tests and cross-platform acceptance required for publication.",
+    "status": "0.5.6 contains professional capacity updates, drawing and sketch usability changes, and a verified correction for the assistant on multi-extrusion parts.",
     "next": "Validate and publish the experimental installation through Axiom Platform."
   },
   "lastDelivered": {
@@ -36,7 +36,7 @@
     "verification": "docs/VERIFICATION.md"
   },
   "candidate": {
-    "version": "0.5.5",
+    "version": "0.5.6",
     "branch": "engineer/e5-drawing-quality",
     "status": "Experimental candidate pending exact-head acceptance and publication."
   },

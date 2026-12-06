@@ -1,3 +1,4 @@
+import {NATIVE_DOCUMENT_BYTES} from '../capacity.mjs';
 import {DIMENSION_STYLE_SCHEMA,DIMENSION_TYPES_SCHEMA,DIMENSION_STYLE_LIBRARY_SCHEMA,validateStyleLibrary,dimensionStyle} from '../drawing/dimension-settings.mjs';
 import {WORKSHOP_PROFILE_SCHEMA} from '../drawing/workshop-profile.mjs';
 import {validate as validateDrawingSettings} from 'axiom-platform/tools';
@@ -73,7 +74,7 @@ export function validateGraph(g,{documentId,versions=[],depth=0,ancestors=[]}={}
       for(const note of sheet.notes){entityId(note.id);check(keys(note,['id','viewId','text'])&&views.has(note.viewId)&&text(note.text,1024),'LostReference','Invalid note/source view.');}}
   }
   for(const s of g.sources){check(keys(s,['id','filename','bytes','sha256','base64','translator','fidelity'])&&text(s.filename)&&!/[\\/:]/.test(s.filename)&&Number.isSafeInteger(s.bytes)&&s.bytes>=0&&s.bytes<=32768&&typeof s.base64==='string'&&s.base64.length<=44000&&keys(s.translator,['id','version'])&&text(s.translator.id)&&text(s.translator.version)&&text(s.fidelity,512),'InvalidNativeGraph','Invalid preserved source attachment.');const data=Buffer.from(s.base64,'base64');check(data.length===s.bytes&&data.toString('base64')===s.base64&&hash(data)===s.sha256,'IntegrityError','Source attachment checksum mismatch.');}
-  check(g.features.filter(f=>f.type===SKETCH_TYPE).length<=16,'ResourceLimit','At most sixteen editable sketches.');for(const f of g.features)if(f.type===SKETCH_TYPE)validateSketch(f,definitionGraph(g,f.definitionId),ids);
+for(const f of g.features)if(f.type===SKETCH_TYPE)validateSketch(f,definitionGraph(g,f.definitionId),ids);
   evaluatedGraph(g);validateDependencyGraph({graph:g});validateIntegration(g);occurrencePaths(g);return g;
 }
 export function validateContent(c,{depth=0,ancestors=[]}={}){
@@ -94,7 +95,7 @@ export function validateNative(value){check(value.formatVersion===1&&keys(value,
   const n=value.native;boundedArray(n.versions,12);boundedArray(n.publications,24);const ids=new Set();for(const v of n.versions){check(keys(v,['id','content'])&&digest(v.id)&&!ids.has(v.id)&&hash(v.content)===v.id,'IntegrityError','Immutable version bytes/hash changed.');ids.add(v.id);validateContent(v.content);check(v.content.documentId===value.documentId,'LostReference','Foreign local version.');}
   validateGraph(n.graph,{documentId:value.documentId,versions:n.versions});bindings(value);
   const pids=new Set();for(const p of n.publications){check(keys(p,['id','kind','versionId','channel','sequence'])&&id(p.id)&&!pids.has(p.id)&&p.kind==='publication'&&ids.has(p.versionId)&&id(p.channel)&&Number.isSafeInteger(p.sequence)&&p.sequence>0,'InvalidNativeGraph','Invalid publication record.');pids.add(p.id);}
-  check(Buffer.byteLength(JSON.stringify(value,null,2)+'\n')<=2*1024*1024,'ResourceLimit','Native document exceeds 2 MiB.');return value;
+  check(Buffer.byteLength(JSON.stringify(value,null,2)+'\n')<=NATIVE_DOCUMENT_BYTES,'ResourceLimit','Native document exceeds 16 MiB.');return value;
 }
 export function upgrade(value){const {provisional,...copy}=structuredClone(value);return syncBindings({...copy,formatVersion:1,native:{graph:emptyGraph(),versions:[],publications:[]}});}
 export function occurrencePaths(graph){const paths=[];const walk=(definitionId,path)=>{for(const i of graph.instances.filter(i=>i.ownerDefinitionId===definitionId)){check(paths.length<4096,'ResourceLimit','Expanded occurrences exceed 4096.');const next=[...path,i.id];paths.push({instanceId:i.id,definitionId:i.definitionId,dependencyId:i.dependencyId,path:next});if(!i.dependencyId)walk(i.definitionId,next);}};walk(graph.primaryDefinitionId,[graph.primaryDefinitionId]);return paths;}

@@ -1,5 +1,6 @@
 import {dot,sub,add,scale,unit,cross} from '../reference/geometry.mjs';
 import {dimensionWitnesses} from './features.mjs';
+import {planarFaceWitnesses} from './planar-witnesses.mjs';
 
 const EPS=1e-5;
 const near=(a,b)=>Math.abs(a-b)<EPS;
@@ -326,6 +327,17 @@ export function auditManufacturingCoverage(model,computedSheets){
  };
  const planes=new Map(model.planes.map(p=>[p.id,p]));
  stationsEvidence(model.facts,records,planes,set,issues);
+ for(const fact of model.facts.filter(f=>f.kind==='local-plane')){
+  for(const sheet of computedSheets)for(const view of sheet.views){
+   if(view.concealed)continue;
+   const requirements=planarFaceWitnesses(fact,view);
+   if(!requirements.length)continue;
+   const matches=requirements.map(pair=>records.find(r=>r.sheetId===sheet.id&&r.view===view&&r.linear&&
+    r.annotation.mode===pair.mode&&near(r.annotation.value,pair.value)&&
+    pair.points.every(point=>r.linear.points.some(actual=>distance(point,actual)<EPS))));
+   if(matches.every(Boolean))set(fact.id,matches.map(r=>r.annotation.id));
+  }
+ }
  const sizeRows=new Map();
  const locationsById=locatedCenters(model.features.filter(f=>f.kind==='hole'),records,model);
  for(const f of model.features){

@@ -3,6 +3,37 @@ import {composeDrawing} from '../src/drawing/compose.mjs';
 import {hash} from '../src/native/schema.mjs';
 import {resizeCenterlineExtensions} from '../src/drawing/features.mjs';
 import {workspacePlanningDrawingDemo} from '../src/workspace/planning-demo.mjs';
+import {buildProof} from '../src/proof/kernel.mjs';
+import {planarFaceWitnesses} from '../src/drawing/planar-witnesses.mjs';
+import {contiguousCircularEdges} from '../app/drawing-circular-selection.mjs';
+
+test('circular selection joins connected arcs without including unrelated or hidden edges',()=>{
+ const arc=(id,points,center=[0,0])=>({id,points,circle:{center,radius:1,full:false}});
+ const a=arc('a',[[1,0],[0,1]]),b=arc('b',[[0,1],[-1,0]]),c=arc('c',[[-1,0],[0,-1]]);
+ const hidden=arc('hidden',[[0,-1],[1,0]]),other=arc('other',[[0,1],[1,1]],[1,1]);
+ assert.deepEqual(contiguousCircularEdges({visible:[a,b,c,hidden,other],hiddenEdges:['hidden']},a),[a,b,c]);
+});
+
+test('an inclined face uses exact edge-on endpoints even when HLR labels its boundary as a spline',()=>{
+ const fact={normal:[Math.SQRT1_2,0,Math.SQRT1_2],vertices:[[-5,3,0],[-5,-3,0],[0,3,-5],[0,-3,-5]]};
+ const view={id:'side',frame:{right:[1,0,0],up:[0,0,1],normal:[0,1,0]},projectionOriginMm:[0,0],visible:[
+  {id:'slope',sourceType:'BSPLINE_CURVE',points:[[-5,0],[-2.5,-2.5],[0,-5]]},
+  {id:'datum',sourceType:'LINE',points:[[-5,0],[-5,-5]]},
+ ]};
+ const pairs=planarFaceWitnesses(fact,view);
+ assert.deepEqual(pairs.map(pair=>[pair.mode,pair.value]).sort(),[['horizontal',5],['vertical',5]]);
+ assert.deepEqual(planarFaceWitnesses(fact,{...view,visible:view.visible.slice(1)}),[]);
+ assert.deepEqual(planarFaceWitnesses(fact,{...view,frame:{...view.frame,normal:[1,0,0]}}),[]);
+});
+
+test('native multi-feature branch can be presented before its first drawing sheet exists',async()=>{
+  const demo=await workspacePlanningDrawingDemo(),base=demo.documents[0][1];
+  assert.equal(base.native.graph.drawings.length,0);
+  assert.ok(base.native.graph.features.filter(feature=>feature.type==='sketch-extrusion').length>1);
+  const proof=await buildProof(base);
+  assert.equal(proof.drawing,null);
+  assert.ok(proof.scene.models[0]?.mesh);
+});
 import {sectionPreviewView,previewDrawingView} from '../src/drawing/kernel.mjs';
 import {breakDimensionLine} from '../src/drawing/dimension-geometry.mjs';
 import {drawingGeometryHash,resolveDrawingAliases} from '../src/commands/drawing-previews.mjs';
@@ -105,7 +136,9 @@ test('named style library retains stable identities and clear-local applies atom
 
 test('short preview aliases persist actual exact IDs and reject changed models or views',async()=>{
  const d=await extrusionDemo(),job='00000000-0000-4000-8000-000000000001',v={...view,orientation:'top',visible:[line('actual-stable-edge',[[0,0],[10,0]])]},artifact={geometryHash:drawingGeometryHash(d),text:JSON.stringify({view:v})},input={sheet:{views:[v],features:[{references:[{viewId:'v',edgeId:'@preview:'+job+':0',point:'a'}]}]}},resolved=resolveDrawingAliases(input,d,()=>artifact);assert.equal(resolved.sheet.features[0].references[0].edgeId,'actual-stable-edge');assert.ok(input.sheet.features[0].references[0].edgeId.startsWith('@preview:'));
- const changed=structuredClone(d);changed.native.graph.parameters[0].value+=1;assert.throws(()=>resolveDrawingAliases(input,changed,()=>artifact),/changed/);assert.throws(()=>resolveDrawingAliases({...input,sheet:{...input.sheet,views:[{...v,orientation:'front'}]}},d,()=>artifact),/selected view/);
+ const changed=structuredClone(d);changed.native.graph.parameters[0].value+=1;assert.throws(()=>resolveDrawingAliases(input,changed,()=>artifact),/changed/);assert.throws(()=>resolveDrawingAliases({...input,sheet:{...input.sheet,views:[{...v,orientation:'front'}]}},d,()=>artifact),/does not match the geometry/);
+ const renamed={...v,id:'final-view'},renamedInput={sheet:{views:[renamed],features:[{references:[{viewId:renamed.id,edgeId:'@preview:'+job+':0',point:'a'}]}]}};
+ assert.equal(resolveDrawingAliases(renamedInput,d,()=>artifact).sheet.features[0].references[0].edgeId,'actual-stable-edge');
 });
 test('assistant construction schema is compact without weakening the public API',()=>{
  const full=apiReference('cad.drawing.sheet.set.v1'),compact=assistantApiReference('cad.drawing.sheet.set.v1');assert.ok(JSON.stringify(compact).length<JSON.stringify(full).length*.8);assert.ok(full.schema.properties.sheet.properties.features.items.properties.dimensionStyle);assert.equal(JSON.stringify(compact.schema).includes('dimensionStyle'),false);
