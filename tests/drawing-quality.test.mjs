@@ -9,7 +9,7 @@ import {workspacePlanningDrawingDemo} from '../src/workspace/planning-demo.mjs';
 test('Project D detects and restores a missing grouped bore diameter with exact PDF evidence',async()=>{
   const demo=await workspacePlanningDrawingDemo();
   const source=demo.documents[0][1],drawingId='quality-regression';
-  const {document}=await composeDrawing(source,{drawingId,primaryView:'top',views:['front','right','isometric'],sectionThroughCircles:true});
+  const {document}=await composeDrawing(source,{drawingId,format:'A3',pageOrientation:'landscape',sectionThroughCircles:true});
   const sheet=document.native.graph.drawings[0].sheets[0],scope={drawingId,sheetId:sheet.id};
   const diameter=sheet.features.find(f=>f.mode==='diametral');
   assert.ok(diameter);

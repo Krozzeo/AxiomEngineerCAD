@@ -98,6 +98,19 @@ function smallFeatureDetails(id,result,model){
   return definitions;
 }
 function layoutSummary(layout){return {format:layout.format,pageOrientation:layout.width>=layout.height?'landscape':'portrait',scale:layout.scale,overflowMm:Math.round(layout.overflow*100)/100};}
+function cutMarkerLengths(section,base,scale){
+  // Clip the guide to the parent view and extend only far enough for the arrows and labels.
+  const tangent=[-section.normal2D[1],section.normal2D[0]];
+  let first=-Infinity,last=Infinity;
+  for(const [i,direction] of tangent.entries()){
+    if(Math.abs(direction)<1e-9)continue;
+    const station=section.pointMm[i];
+    const a=(base.bounds[i]-station)/direction,b=(base.bounds[i+2]-station)/direction;
+    first=Math.max(first,Math.min(a,b));last=Math.min(last,Math.max(a,b));
+  }
+  const extension=6*scale[1]/scale[0];
+  return first<=last?[Math.max(0,-first)+extension,Math.max(0,last)+extension]:undefined;
+}
 export async function planDrawingComposition(value,input={}){
   const work=await preparation(value,input);
   const plans=[];
@@ -109,7 +122,15 @@ export async function planDrawingComposition(value,input={}){
     recognizedFacts:work.model.facts.length,unknowns:work.model.unknowns.slice(0,8),plans};
 }
 function prepareLayout(value,input,work,geo,layout){
-  const nativeViews=geo.sheet.views.map(v=>({...v,originMm:layout.positions.get(v.id),scale:v.detail?v.scale:layout.scale}));
+  const nativeViews=geo.sheet.views.map(v=>{
+    const placed={...v,originMm:layout.positions.get(v.id),scale:v.detail?v.scale:layout.scale};
+    if(v.section){
+      const base=geo.views.find(view=>view.id===v.parentViewId);
+      const lineLengthMm=base&&cutMarkerLengths(v.section,base,layout.scale);
+      if(lineLengthMm)placed.section={...v.section,lineLengthMm};
+    }
+    return placed;
+  });
   const sheet={...geo.sheet,format:layout.format,widthMm:layout.width,heightMm:layout.height,titleBlock:layout.titleBlock,views:nativeViews};
   const views=geo.views.map((v,i)=>({...v,...nativeViews[i]})),primary=views.find(v=>v.id===geo.primary.id);
   const {features,warnings}=defineDrawingDimensions(work.id,views,primary,work.model,value.native.graph,input);
