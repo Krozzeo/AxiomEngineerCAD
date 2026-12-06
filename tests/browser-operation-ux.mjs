@@ -19,10 +19,26 @@ export async function verifyOperationUX({context,host,observe,evidence,report}){
   await features();
   const first=await page.locator('[data-operations=Features]').evaluate(r=>r.firstElementChild.contains(document.querySelector('#proof-build')));assert.equal(first,true);
   // Hold startup after the source snapshot: a physical input during opening must not disappear.
-  let startupSeen,releaseStartup,startupFinished,startupDeadline,heldStartup=false;const startupDone=new Promise(r=>startupFinished=r),startupGate=new Promise(r=>releaseStartup=r),startupArrived=new Promise(r=>startupSeen=r);
-  const holdStartup=async route=>{if(heldStartup){await route.continue();return;}heldStartup=true;const response=await route.fetch({headers:{...route.request().headers(),Origin:new URL(page.url()).origin}}),body=await response.body();assert.equal(response.status(),200);startupSeen();await startupGate;try{await route.fulfill({response,body});}finally{startupFinished();}};
-  await page.route('**/v1/cad/context',holdStartup);
-  try{await page.locator('#cad-extrude-sketch').click();await Promise.race([startupArrived,new Promise((_,reject)=>startupDeadline=setTimeout(()=>reject(Error('No startup context acknowledgement to delay')),10000))]);await page.locator('[data-source-id=revolve-practice]').click();}finally{clearTimeout(startupDeadline);releaseStartup();await startupDone;await page.unroute('**/v1/cad/context',holdStartup);}
+  await page.evaluate(()=>{
+   const original=window.fetch;
+   let release;
+   const gate=new Promise(resolve=>{release=resolve;});
+   const startup=window.__featureStartupGate={arrived:false,release:()=>{window.fetch=original;release();}};
+   window.fetch=async (...args)=>{
+    const resource=args[0] instanceof Request?args[0].url:args[0];
+    if(!startup.arrived&&window.engineerOperationPreviewState().operationStarting&&new URL(resource,location.href).pathname==='/v1/cad/context'){
+     startup.arrived=true;
+     await gate;
+    }
+    return original.apply(window,args);
+   };
+  });
+  try{
+   await page.locator('#cad-extrude-sketch').click();
+   await page.waitForFunction(()=>window.__featureStartupGate.arrived,undefined,{timeout:10000});
+   await page.locator('[data-source-id=revolve-practice]').click();
+   assert.equal(await page.evaluate(()=>window.engineerOperationPreviewState().pendingSelections),1);
+  }finally{await page.evaluate(()=>window.__featureStartupGate.release());}
 
   await table('Sketch').getByText('revolve-practice',{exact:true}).waitFor();
   await page.locator('#cad-feature-revolve').click();await table('Axis').waitFor();await page.waitForFunction(()=>document.querySelector('#feature-operation-editor>h3')?.textContent==='Revolve');
