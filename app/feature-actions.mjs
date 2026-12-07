@@ -17,7 +17,7 @@ const menu=document.createElement('div');menu.className='cad-feature-menu';menu.
 const {element:editor,heading:featureHeading,actions:featureActions}=operationPanel(document,$('inspector-content'),'feature-operation-editor');
 const featureForm=document.createElement('form');featureForm.id='feature-operation-form';featureForm.innerHTML='<div id="feature-operation-fields"></div>';
 featureActions.innerHTML='<button type="submit">Apply</button><button type="button" id="feature-operation-done">Cancel</button>';featureForm.append(featureActions);editor.append(featureHeading,featureForm);
-let editing=null,historyBusy=false,operationBusy=false,operationStarting=false,constructionKind=null,carriedSelections=null,pendingConstructionPicks=[],startingSelection=null;
+let editing=null,historyBusy=false,operationBusy=false,operationStarting=false,constructionKind=null,carriedSelections=null,pendingConstructionPicks=[],startingSelection=null,cancelAfterStart=false;
 window.engineerFeatureConstruction=()=>!!editing||operationStarting||operationBusy;
 window.engineerOperationAcceptsId=id=>{if(operationStarting||!editing?.fields)return true;const target=v.entities().find(e=>e.id===id);return !!target&&editing.fields.accepts(target);};
 async function startFeature(kind,action,{toggle=false}={}){await window.engineerBeginOperation?.('feature');window.engineerCancelAssembly?.();window.engineerCancelMate?.();
@@ -27,7 +27,10 @@ async function startFeature(kind,action,{toggle=false}={}){await window.engineer
  try{
   if(editing){const same=constructionKind===kind;carriedSelections=editing.fields?.selections();highlightFeature(toggle&&same?null:kind);await closeFeature({nextKind:toggle&&same?null:kind});if(toggle&&same)return;}
   highlightFeature(kind);$('cad-cancel-feature').disabled=true;return await action();
- }finally{carriedSelections=null;startingSelection=null;operationStarting=false;editor.inert=false;editor.removeAttribute('aria-busy');const picks=pendingConstructionPicks.splice(0);if(editing?.fields)for(const target of picks)editing.fields.pickTarget(target);if(!editing)highlightFeature(null);else $('cad-cancel-feature').disabled=false;}
+ }finally{
+  try{if(cancelAfterStart&&editing)await closeFeature();}
+  finally{cancelAfterStart=false;carriedSelections=null;startingSelection=null;operationStarting=false;editor.inert=false;editor.removeAttribute('aria-busy');const picks=pendingConstructionPicks.splice(0);if(editing?.fields)for(const target of picks)editing.fields.pickTarget(target);if(!editing)highlightFeature(null);else $('cad-cancel-feature').disabled=false;}
+ }
 }
 async function edit(item){if(item.type==='sketch-primitives')return window.engineerSketch.open(item.id);return startFeature(item.referenceFeature?(item.datumType==='point'?'coordinate':item.datumType):'extrude',()=>editSource(item));}
 window.engineerOperationRollback=()=>editing?.item&&(editing.item.type==='sketch-extrusion'||editing.referenceKind)?editing.item.id:null;
@@ -149,7 +152,13 @@ async function paintOperationVisibility(){const proof=v.proof;if(!editing?.field
 window.addEventListener('engineer-proof-built',()=>paintOperationVisibility().catch(error=>notify(error.message)));
 $('feature-operation-fields').addEventListener('change',run(event=>{if(event.target.matches('#feature-operation-preview'))return paintOperationVisibility();if(event.target.matches('[data-extrusion-name]'))schedulePreview();}));
 $('feature-operation-form').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.target.closest('button')){event.preventDefault();event.stopPropagation();if(event.target.id!=='extrusion-depth-value')schedulePreview();}});
-function cancelOperation(event){if(!editing)return;if(event.type==='keydown'&&event.key!=='Escape')return;event.preventDefault();event.stopImmediatePropagation();$('feature-operation-done').click();}
+function cancelOperation(event){
+ if(!editing&&!operationStarting)return;
+ if(event.type==='keydown'&&event.key!=='Escape')return;
+ event.preventDefault();event.stopImmediatePropagation();
+ if(operationStarting){cancelAfterStart=true;return;}
+ $('feature-operation-done').click();
+}
 document.addEventListener('keydown',cancelOperation,true);v.renderer.canvas.parentElement.addEventListener('contextmenu',cancelOperation,true);
 referencePreview.id='feature-reference-preview';
 Object.assign(referencePreview.style,{position:'absolute',inset:'0',width:'100%',height:'100%',pointerEvents:'none',zIndex:'4'});v.renderer.canvas.parentElement.append(referencePreview);

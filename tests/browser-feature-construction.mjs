@@ -103,7 +103,21 @@ export async function verifyFeatureConstructionUI({context,host,observe,evidence
   assert.deepEqual(await sketchDocument(page),beforeInvalid,'A rejected queued entity must preserve the last confirmed document.');
   await page.locator('#edit-sketch-exit').click();await sketchSettled(page);
   await page.locator('.ribbon-tabs').getByRole('tab',{name:'Features',exact:true}).click();
-  await page.locator('#cad-feature-mirror').click();await page.locator('#cancel-current-operation').click();await page.locator('#feature-operation-editor').waitFor({state:'hidden'});
+  let releaseStartup;
+  const startupGate=new Promise(resolve=>{releaseStartup=resolve;});
+  await page.route('**/v1/document',async route=>{
+    const starting=await page.evaluate(()=>window.engineerOperationPreviewState().operationStarting);
+    if(starting)await startupGate;
+    await route.continue();
+  });
+  try{
+    await page.locator('#cad-feature-mirror').click();
+    await page.waitForFunction(()=>window.engineerOperationPreviewState().operationStarting);
+    await page.locator('#cancel-current-operation').click();
+  }finally{releaseStartup();}
+  await page.waitForFunction(()=>!window.engineerOperationPreviewState().operationStarting);
+  await page.unroute('**/v1/document');
+  await page.locator('#feature-operation-editor').waitFor({state:'hidden'});
   assert.equal(await page.locator('#cad-feature-mirror').getAttribute('aria-pressed'),'false');
   await volume(14144);
   if(evidence)await page.screenshot({path:join(evidence,'feature-construction.png')});
