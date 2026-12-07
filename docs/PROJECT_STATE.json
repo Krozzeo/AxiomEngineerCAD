@@ -8,15 +8,15 @@
   },
   "milestone": {
     "current": "E5.M4 drawing quality agent and title blocks follow-up",
-    "status": "0.5.7 stages drawing work for recovery, transports large exact results by verified artifacts, and expands Sheet template editing.",
+    "status": "0.5.8 uses the Model sketch workbench for sheet templates and reconciles rejected repairs against the latest drawing audit.",
     "next": "Validate and publish the experimental installation through Axiom Platform."
   },
   "lastDelivered": {
-    "version": "0.5.6",
-    "commit": "07b78b011154e3c4f771add38a0a98ebd8a67078",
+    "version": "0.5.7",
+    "commit": "dd567895caebd1a9a5ac4cdced4686b6f008a9ff",
     "pullRequest": 37,
-    "releaseUrl": "https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/experimental-pr-37-07b78b011154e3c4f771add38a0a98ebd8a67078",
-    "acceptanceRun": 47711793053,
+    "releaseUrl": "https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/experimental-pr-37-dd567895caebd1a9a5ac4cdced4686b6f008a9ff",
+    "acceptanceRun": 47732711848,
     "verification": "Exact-head acceptance and public Platform 0.1.14 discovery, installation, activation and launch verified."
   },
   "constraints": [
@@ -30,12 +30,12 @@
     "implementation": "IMPLEMENTATION_STATUS.md",
     "handoff": "AI_HANDOFF.md",
     "architecture": "docs/architecture/ADR_REGISTER.md",
-    "currentCadScope": "docs/DRAWING_RECOVERY_057.md",
+    "currentCadScope": "docs/SHEET_SKETCH_058.md",
     "deliveryGate": "docs/MILESTONE_DELIVERY.md",
     "verification": "docs/VERIFICATION.md"
   },
   "candidate": {
-    "version": "0.5.7",
+    "version": "0.5.8",
     "branch": "engineer/e5-drawing-quality",
     "status": "Experimental candidate pending exact-head acceptance and publication."
   },

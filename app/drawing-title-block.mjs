@@ -5,13 +5,13 @@ import {drawingFields} from './drawing-properties.mjs';
 import {icon} from './icons.mjs';
 import {templateSketchData,templateSketchItems} from './paper-template-sketch.mjs';
 import {BLOCK_ANCHORS,blockPlacement,frameTemplateContext,FRAME_PRESETS} from './sheet-decorations.mjs';
-import {viewModel} from './style.mjs';
-import {editContextBar} from './edit-context-bar.mjs';
+import {viewModel,viewPaper} from './style.mjs';
 // Drafts remain local until Apply. All template annotations use the existing Drawing tools.
-export function drawingTitleBlock({document,canvas,host,sheet,sheets,geometry,source,save,restore,beforeOpen,tools,sketch,preview,navigation,notice}){
+export function drawingTitleBlock({document,canvas,host,sheet,sheets,geometry,source,parameters,save,restore,beforeOpen,tools,preview,navigation,notice}){
  let frameTarget=false,closing=false,activeIndex=0,previousTab=null,draft=null,editing=false,mode=null,anchors=[],selected=null,selectedField=null,library=[],locked=[];
  const uid=p=>p+'-'+crypto.randomUUID(),clone=structuredClone;
  const button=(name,glyph,fn)=>{const b=document.createElement('button');b.type='button';if(glyph){b.innerHTML=icon(glyph==='import'?'down':glyph==='copy'?'convert':glyph);b.title=name;}else b.textContent=name;b.setAttribute('aria-label',name);b.onclick=()=>Promise.resolve().then(fn).catch(e=>notice(e.message));return b;};
+ const sketch=()=>window.engineerSketch;
  const fieldHistoryKey='axiom-drawing-field-values';
  const history=()=>{try{return JSON.parse(localStorage.getItem(fieldHistoryKey)??'{}');}catch{return {};}};
  function suggest(input,field,value){
@@ -80,17 +80,17 @@ export function drawingTitleBlock({document,canvas,host,sheet,sheets,geometry,so
   if(on){previousTab=tabs?.querySelector('[aria-selected=true]');sketch?.click();}
   else{previousTab?.click();previousTab=null;}
  }
- const virtual=()=>titleBlockSheet(frameTarget?frameTemplateContext(draft):draft,template(),{...block().values,...Object.fromEntries(template().fields.filter(f=>!(block().values?.[f.id]??block()[f.id]??f.defaultValue)).map(f=>[f.id,'['+f.label+']']))},frameTarget?frameTemplateContext(draft).titleBlock:block());
+ const virtual=(hideSketch=false)=>titleBlockSheet(frameTarget?frameTemplateContext(draft):draft,hideSketch?{...template(),items:[]}:template(),{...block().values,...Object.fromEntries(template().fields.filter(f=>!(block().values?.[f.id]??block()[f.id]??f.defaultValue)).map(f=>[f.id,'['+f.label+']']))},frameTarget?frameTemplateContext(draft).titleBlock:block());
  function lock(){for(const b of ribbon.querySelectorAll('button'))if(b!==entry()){locked.push([b,b.disabled]);b.disabled=!editing||!['dimension','note'].includes(b.dataset.drawingTool);}}
  function unlock(){for(const [b,value]of locked)b.disabled=value;locked=[];}
  async function open(){await beforeOpen();if(!sheet())throw Error('Create or open a sheet first.');draft=clone(sheet());frameTarget=false;activeIndex=0;library=[...standardTitleBlocks(draft),standardTitleBlock(),...sheets().flatMap(d=>d.sheets.flatMap(s=>[s.titleBlock.template,...(s.titleBlock.templates??[])])).filter(Boolean)];library=[...new Map(library.map(t=>[t.id,t])).values()];editing=false;selected=null;selectedField=null;entry()?.classList.add('operation-active');paint();inspector();lock();}
- async function close(){if(!draft)return;closing=true;if(sketch().paperDraft)await sketch().close();closing=false;if(editing)focusSketch(false);draft=null;editing=false;mode=null;anchors=[];selected=null;selectedField=null;tools()?.cancel();unlock();entry()?.classList.remove('operation-active');restore();}
+ async function close(){if(!draft)return;closing=true;if(sketch().paperActive)await sketch().exit();closing=false;if(editing)focusSketch(false);draft=null;editing=false;mode=null;anchors=[];selected=null;selectedField=null;tools()?.cancel();unlock();entry()?.classList.remove('operation-active');restore();}
  function paint(){if(!draft)return;const visibility=frameTarget||activeIndex?draft.titleBlock:{...draft.titleBlock,visible:false},others=(draft.additionalTitleBlocks??[]).filter((_,index)=>frameTarget||index+1!==activeIndex);const original=renderSheet({...geometry(),widthMm:draft.widthMm,heightMm:draft.heightMm,frame:frameTarget?{...draft.frame,template:undefined}:draft.frame,titleBlock:visibility,additionalTitleBlocks:others},source()).svg;canvas.innerHTML=original;const svg=canvas.querySelector('svg'),base=svg.querySelector('g');if(editing)base?.setAttribute('opacity','.2');base?.setAttribute('style',editing?'filter:grayscale(1);pointer-events:none':'pointer-events:none');for(const node of base?.querySelectorAll('*')??[])node.style.pointerEvents='none';
-  {const page=renderSheet(template()?virtual():{...draft,additionalTitleBlocks:[],views:[],features:[]},source(),{frame:false}),wrapper=document.createElementNS(svg.namespaceURI,'g');wrapper.setAttribute('data-title-block-editor','');wrapper.setAttribute('transform',`translate(0 ${draft.heightMm}) scale(1 -1)`);wrapper.setAttribute('fill','none');wrapper.setAttribute('stroke','#172b40');wrapper.innerHTML=page.fragment;svg.append(wrapper);}
+  {const page=renderSheet(template()?virtual(editing):{...draft,additionalTitleBlocks:[],views:[],features:[]},source(),{frame:false}),wrapper=document.createElementNS(svg.namespaceURI,'g');wrapper.setAttribute('data-title-block-editor','');wrapper.setAttribute('transform',`translate(0 ${draft.heightMm}) scale(1 -1)`);wrapper.setAttribute('fill','none');wrapper.setAttribute('stroke','#172b40');wrapper.innerHTML=page.fragment;svg.append(wrapper);}
   navigation.mount(draft.id);if(selected){for(const n of svg.querySelectorAll('[data-drawing-edge]'))if(n.dataset.drawingEdge===selected)n.setAttribute('stroke','#4141ed');}tools()?.decorate();
  }
  function inspector(){
-  if(!draft||sketch().paperDraft)return;
+  if(!draft||sketch().paperActive)return;
   const scroll=[];for(let node=host;node;node=node.parentElement)if(node.scrollTop)scroll.push([node,node.scrollTop]);
   renderInspector();
   for(const [node,top] of scroll)node.scrollTop=top;
@@ -159,28 +159,49 @@ export function drawingTitleBlock({document,canvas,host,sheet,sheets,geometry,so
   editing=true;mode='select';anchors=[];
   template().sketchData=templateSketchData(template());paint();
   const id=template().sketchId??=uid('paper-sketch');
-  const editBar=editContextBar(document,{nameId:'sheet-template-heading',supportId:'sheet-template-support',
-   actions:[{id:'finish-sheet-template',label:'Finish template',onClick:()=>sketch().close().catch(error=>notice(error.message))}]});
-  editBar.firstChild.textContent=frameTarget?'Editing frame sketch':'Editing title block sketch';
-  editBar.querySelector('span').textContent=template().name;
-  canvas.before(editBar);
-  const activeSheet=()=>{const view=virtual();return {...view,features:[...view.features,{id,viewId:'title-block-view',type:'sketch',sketchData:template().sketchData,references:[]}]};};
-  await sketch().openDraft({
-    sheet:activeSheet,geometry:()=>virtual(),
-    editName:container=>drawingFields(document,container,notice).field('Template name',template().name,value=>{
-     if(!value.trim())throw Error('Enter a template name.');
-     template().name=value.trim();editBar.querySelector('span').textContent=template().name;
-    }),
-    change:async input=>{
-     const result=await preview({sketchId:id,data:template().sketchData,command:input.command,inputs:input.inputs});
-     template().sketchData=result.data;template().items=templateSketchItems(result.data.entities);paint();return result;
+  const sheetView=()=>virtual().views[0];
+  const screen=(p,matrix)=>{
+   const [x,y]=viewPaper(sheetView(),p);
+   return new DOMPoint(x,draft.heightMm-y).matrixTransform(matrix);
+  };
+  const definitionId=source().definitionId,origin={kind:'datum',definitionId,producerId:'reference-frame',role:'origin',occurrencePath:[definitionId]};
+  const corners=[[0,0],[draft.widthMm,0],[draft.widthMm,draft.heightMm],[0,draft.heightMm]].map(point=>[...viewModel(sheetView(),point),0]);
+  const scene={datums:[{...origin,datumType:'point',originMm:[0,0,0],name:'Origin'}],models:[],occurrences:[],
+   sketches:[{id:'sheet-perimeter',name:'Sheet perimeter',definitionId,entities:corners.map((a,i)=>({
+    id:'side-'+i,type:'line',points:[],segments:[[a,corners[(i+1)%4]]]
+   }))}]};
+  host.hidden=true;
+  await sketch().openPaper({
+    id,name:template().name,support:frameTarget?'Sheet frame':'Title block',canvas,parameters:parameters(),definitionId,scene,origin,
+    reset:navigation.reset,data:()=>template().sketchData,snapshot:()=>clone({data:template().sketchData,drivers:template().drivers??[]}),
+    restore:({data,drivers})=>{template().sketchData=data;template().drivers=drivers;template().items=templateSketchItems(data.entities);paint();return data;},
+    drivers:()=>template().drivers??[],
+    frame:()=>{
+     const matrix=canvas.querySelector('svg')?.getScreenCTM(),rect=canvas.getBoundingClientRect();
+     if(!matrix||!rect.width||!rect.height)return null;
+     const o=screen([0,0],matrix),x=screen([1,0],matrix),y=screen([0,1],matrix),w=rect.width,h=rect.height;
+     return {width:w,height:h,matrix:[
+      2*(x.x-o.x)/w,-2*(x.y-o.y)/h,0,0,
+      2*(y.x-o.x)/w,-2*(y.y-o.y)/h,0,0,0,0,0,0,
+      2*(o.x-rect.left)/w-1,1-2*(o.y-rect.top)/h,.5,1
+     ]};
     },
-    save:async next=>{const edit=next.features.find(f=>f.id===id);if(edit){template().sketchData=edit.sketchData;template().items=templateSketchItems(edit.sketchData.entities);}paint();},
+    coordinate:event=>{
+     const svg=canvas.querySelector('svg'),p=new DOMPoint(event.clientX,event.clientY).matrixTransform(svg.getScreenCTM().inverse());
+     return viewModel(sheetView(),[p.x,draft.heightMm-p.y]).map(value=>Math.round(value*1e6)/1e6);
+    },
+    rename:name=>{template().name=name;template().sketchData.name=name;},
+    solve:drag=>preview({sketchId:id,data:template().sketchData,command:'diagnose',inputs:drag??{}}),
+    change:async (name,inputs)=>{
+     const result=await preview({sketchId:id,data:template().sketchData,drivers:template().drivers??[],command:name.startsWith('sketch.')?name.slice(7):name,inputs});
+     template().sketchData=result.data;template().drivers=result.drivers;template().items=templateSketchItems(result.data.entities);paint();return result;
+    },
     pickField:element=>{
      const id=element.closest('[data-drawing-feature]')?.dataset.drawingFeature?.replace(/^title-field-(label-)?/,'');
      const field=template().fields.find(f=>f.id===id);if(!field)return false;renderFields(field);return true;
     },
     addNote:positionMm=>{
+     sketch().showPaperAnnotation(host);
      host.replaceChildren();
      const ui=drawingFields(document,host,notice),input=ui.field('Note','',()=>{});
      host.append(button('Apply note',null,()=>{if(!input.value.trim())return;template().annotations.push({id:uid('note'),name:'Note',type:'note',positionMm,references:[],text:input.value});paint();sketch().refreshInspector();sketch().redraw();}));
@@ -190,10 +211,11 @@ export function drawingTitleBlock({document,canvas,host,sheet,sheets,geometry,so
      const field={id:uid('field'),label:'Field '+(template().fields.length+1),positionMm,heightMm:3,defaultValue:''};
      template().fields.push(field);selectedField=field.id;paint();renderFields(field);
     },
-    finish:()=>{editBar.remove();if(closing)return;editing=false;mode=null;if(!frameTarget)library=[...library.filter(t=>t.id!==template().id),clone(template())];frameTarget=false;paint();inspector();}
-  },'title-block-view',id);
+    finish:()=>{if(closing)return;editing=false;mode=null;if(!frameTarget)library=[...library.filter(t=>t.id!==template().id),clone(template())];frameTarget=false;paint();inspector();}
+  });
  }
  function renderFields(field){
+  sketch().showPaperAnnotation(host);
   host.replaceChildren();
   const heading=document.createElement('h3');heading.textContent='Input field';host.append(heading);
   const ui=drawingFields(document,host,notice);
@@ -214,6 +236,6 @@ export function drawingTitleBlock({document,canvas,host,sheet,sheets,geometry,so
   host.append(button('Delete field','delete',()=>{template().fields=template().fields.filter(f=>f.id!==field.id);paint();sketch().refreshInspector();sketch().redraw();}),button('Done',null,()=>sketch().refreshInspector()));
  }
  function accept(next){const clean=f=>Object.fromEntries(Object.entries(f).filter(([k])=>Object.hasOwn(FEATURE_SCHEMA.properties,k)));const placement=blockPlacement(draft,block()).view;template().annotations=next.features.filter(f=>!f.id.startsWith('title-field-')&&f.id!=='title-block-points').map(f=>({...clean(clone(f)),positionMm:viewModel(placement,f.positionMm),...(f.leader?{leader:viewModel(placement,f.leader)}:{})}));paint();return Promise.resolve();}
- document.addEventListener('keydown',event=>{if(!draft||sketch().paperDraft||event.key!=='Escape'||tools()?.active)return;event.preventDefault();event.stopImmediatePropagation();if(anchors.length){anchors=[];return;}if(mode&&mode!=='select'){mode='select';inspector();return;}close();},true);
+ document.addEventListener('keydown',event=>{if(!draft||sketch().paperActive||event.key!=='Escape'||tools()?.active)return;event.preventDefault();event.stopImmediatePropagation();if(anchors.length){anchors=[];return;}if(mode&&mode!=='select'){mode='select';inspector();return;}close();},true);
  return {open,close,paint,inspector,accept,choose(id){if(id.startsWith('title-field-')){selectedField=id.replace(/^title-field-(label-)?/,'');selected=null;inspector();}else if(id!=='title-block-points')tools()?.properties(virtual().features.find(f=>f.id===id));},get state(){return {editing,mode,anchors:clone(anchors)};},get active(){return !!draft;},get editing(){return editing;},get sheet(){return draft&&template()?virtual():null;},get geometry(){return draft&&template()?virtual():null;},prepareTool(){if(!editing)throw Error('Choose Edit template before drawing title block annotations.');mode=null;anchors=[];},get button(){return entry();}};
 }

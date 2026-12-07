@@ -5,23 +5,53 @@ import {resolveDrawingReference,referencePoint} from './features.mjs';
 import {pointAt} from '../sketch/relation-kinds.mjs';
 import {solveParametric} from '../sketch/solver.mjs';
 import {synchronizePatterns} from '../sketch/extended.mjs';
+import {applyDimensionExpression,applyInlineExpressions} from '../parameters/inline.mjs';
+import {applyParameters,parameterCommand} from '../parameters/profile.mjs';
 
-export const DRAWING_SKETCH_COMMANDS=['constraints.add','constraints.delete','entities.delete','constraint.add','constraint.update','constraint.delete','drag','entities.add','entity.add','entity.update','polygon','split','trim','mirror','conversion','equation-curve.add','spline.chain','pattern','entity.delete','operation.delete'];
-export function virtualDrawingSketch(feature,graph){return {id:feature.id,definitionId:graph.primaryDefinitionId,type:'sketch-primitives',dependsOn:[],parameterIds:[],data:feature.sketchData};}
-export async function previewPaperSketch(document,{sketchId,data,command,inputs}){
+export const DRAWING_SKETCH_COMMANDS=['constraints.add','constraints.delete','entities.delete','constraint.add','constraint.update','constraint.delete','drag','entities.add','entity.add','entity.update','polygon','split','trim','mirror','conversion','equation-curve.add','spline.chain','pattern','entity.delete','operation.delete','reference.rename'];
+export function virtualDrawingSketch(feature,graph){return {id:feature.id,definitionId:graph.primaryDefinitionId,type:'sketch-primitives',dependsOn:[...new Set(feature.sketchData.entities.map(entity=>entity.external?.producerId).filter(id=>id&&id!=='reference-frame'))],parameterIds:[],data:feature.sketchData};}
+export async function previewPaperSketch(document,{sketchId,data,command,inputs,drivers=[]}){
  const graph=document.native.graph,feature={id:sketchId,viewId:'title-block-view',sketchData:structuredClone(data)};
  validateDrawingSketch(feature,graph,()=>{});
- check(DRAWING_SKETCH_COMMANDS.includes(command),'UnsupportedCapability','Unsupported paper sketch command.');
- const virtual=virtualDrawingSketch(feature,graph),draft={...document,native:{...document.native,graph:{...graph,features:[virtual]}}};
- const name='cad.sketch.'+command+'.v1',args={...inputs,sketchId};
+ if(command==='diagnose')return solveParametric(feature.sketchData,inputs.ref?{drag:{ref:inputs.ref,target:inputs.target,soft:true}}:{});
+ const binding=command==='parameter.bind',expressions=command==='pattern'?inputs.valueExpressions??[]:[];
+ check(binding||DRAWING_SKETCH_COMMANDS.includes(command),'UnsupportedCapability','Unsupported paper sketch command.');
+ const virtual=virtualDrawingSketch(feature,graph),draft=binding||drivers.length||inputs.valueExpression||expressions.length?structuredClone(document):{...document,native:{...document.native,graph:{...graph,features:[]}}},working=draft.native.graph;
+ working.features.push(virtual);
+ const name=binding?'cad.parameter.bind.v1':'cad.sketch.'+command+'.v1',args=binding?inputs:{...inputs,sketchId};
  const {registry}=await import('../commands/catalog.mjs');
  registry.validate(name,args);
- sketchCommand(draft,name,args);
- synchronizePatterns(draft.native.graph,sketchId);
+ check(!binding||inputs.target.kind==='dimension'&&inputs.target.sketchId===sketchId,'InvalidInput','Bind a dimension on this template.');
+ const driverMap=new Map(drivers.map(driver=>[driver.constraintId,driver]));
+ if(!binding)sketchCommand(draft,name,args);
+ if(binding||command==='constraint.update'&&(args.unbind||args.valueExpression)){
+  const constraintId=binding?inputs.target.constraintId:args.constraint.id;
+  driverMap.delete(constraintId);
+  if(binding&&inputs.enabled)driverMap.set(constraintId,{constraintId,parameterId:inputs.parameterId});
+  if(!binding&&args.valueExpression)driverMap.set(constraintId,{constraintId,expression:args.valueExpression});
+ }
+ const retained=[...driverMap.values()].filter(driver=>virtual.data.constraints.some(c=>c.id===driver.constraintId&&c.driving));
+ const bindings={},bindingNames={};
+ const dependencies=virtual.dependsOn;
+ virtual.dependsOn=dependencies.filter(id=>working.features.some(f=>f.id===id));
+ for(const {constraintId,parameterId,expression} of retained){
+  const target={kind:'dimension',sketchId,constraintId};
+  if(expression)applyDimensionExpression(draft,sketchId,constraintId,expression);
+  else parameterCommand(draft,'cad.parameter.bind.v1',{parameterId,target,enabled:true});
+  const parameter=working.parameters.find(p=>p.targets?.some(t=>t.sketchId===sketchId&&t.constraintId===constraintId));
+  bindings[constraintId]=parameter.id;bindingNames[constraintId]=expression??parameter.name;
+ }
+ if(expressions.length){
+  applyInlineExpressions(draft,sketchId,expressions);
+  const pattern=virtual.data.patterns?.find(pattern=>pattern.id===inputs.id);
+  for(const {parameter} of expressions)delete pattern?.[parameter.endsWith('.count')?'countParameterId':'spacingParameterId'];
+ }
+ virtual.dependsOn=dependencies;
+ synchronizePatterns(working,sketchId);
  const solved=await solveParametric(virtual.data,command==='drag'?{drag:{ref:inputs.ref,target:inputs.target,soft:true}}:{});
- check(solved.valid,'ConstraintConflict','The sketch edit does not satisfy its driving relations.');
- virtual.data.entities=solved.entities;
- return {data:virtual.data};
+ check(solved.valid||inputs.allowOverdefined,'ConstraintConflict','The sketch edit does not satisfy its driving relations.');
+ if(solved.valid)virtual.data.entities=solved.entities;
+ return {data:virtual.data,drivers:retained,bindings,bindingNames,validation:{diagnostics:{status:solved.status}}};
 }
 export function validateDrawingSketch(feature,graph,entityId){check(feature.viewId&&feature.sketchData?.profile===M5_PROFILE&&feature.sketchData.plane.kind==='datum'&&feature.sketchData.plane.role==='xy','InvalidNativeGraph','A drawing sketch requires its view plane and the shared parametric sketch profile.');const sketch=virtualDrawingSketch(feature,graph);validateSketch(sketch,{...graph,features:[sketch]});for(const e of feature.sketchData.entities)entityId(e.id);for(const c of feature.sketchData.constraints)entityId(c.id);}
 export function drawingSketchCommand(value,input,validateTool){

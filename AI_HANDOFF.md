@@ -1,3 +1,7 @@
+## 0.5.8 shared sheet sketch workbench
+
+Read [Sheet sketch and drawing-assistant recovery](docs/SHEET_SKETCH_058.md). 0.5.7 was publicly installed and launched through Axiom Platform. Exact acceptance of the 0.5.8 candidate must be verified separately.
+
 ## 0.5.7 drawing work and Sheet
 
 Read [Drawing work and sheet templates](docs/DRAWING_RECOVERY_057.md) and [Milestone installation delivery](docs/MILESTONE_DELIVERY.md). The last verified public version is 0.5.6. Use the registered Drawing browser scenarios and `tests/drawing-work-recovery.test.mjs` for focused checks.

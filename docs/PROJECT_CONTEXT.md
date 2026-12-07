@@ -1,4 +1,4 @@
-The 0.5.7 experimental candidate adds drawing work recovery, large local worker artifacts, scoped sheet presentation and improved Sheet template editing. See [Drawing work and sheet templates](DRAWING_RECOVERY_057.md). See [Drawing quality and pilot](DRAWING_QUALITY.md) for the workflow and [Milestone installation delivery](MILESTONE_DELIVERY.md) for release checks.
+The 0.5.8 experimental candidate mounts the Model sketch workbench on sheet templates and reconciles failed repair attempts with the current audit. See [Sheet sketch and drawing-assistant recovery](SHEET_SKETCH_058.md). See [Drawing quality and pilot](DRAWING_QUALITY.md) for the workflow and [Milestone installation delivery](MILESTONE_DELIVERY.md) for release checks.
 
 Earlier follow-up **0.5.5** covers the Title Block editor, portable templates and zoom-independent hatch warning. See [TITLE_BLOCK_AGENT_FOLLOWUP.md](TITLE_BLOCK_AGENT_FOLLOWUP.md).
 

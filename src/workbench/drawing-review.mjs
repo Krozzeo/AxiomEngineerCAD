@@ -34,8 +34,20 @@ export async function prepareDrawingReview({assistant,actor,proposal,task,signal
     if(visual){
       const region=detailRegion(audit.items.find(i=>i.regionMm),page);
       for(const regionMm of [null,...(region?[region]:[])]){
-        const shot=await assistant.visual.request({panel:'drawing',proposal,signal,width:960,height:720,
-          print:{...scope,pdfHash:audit.pdfHash,pageNumber:page.pageNumber,regionMm}});
+        const request={panel:'drawing',proposal,signal,width:960,height:720,
+          print:{...scope,pdfHash:audit.pdfHash,pageNumber:page.pageNumber,regionMm}};
+        let shot;
+        try{shot=await assistant.visual.request(request);}
+        catch(error){
+          if(signal.aborted)throw error;
+          if(regionMm){
+            task.history.steps.push({tool:'editor_capture',status:'failed',request:task.requests,
+              errorCode:error.code??'OperationFailed',error:error.message,result:{...scope,regionMm,supplemental:true}});
+            continue;
+          }
+          if(!/limit|too large|exceeds|bytes/i.test(error.message))throw error;
+          shot=await assistant.visual.request({...request,width:640,height:480});
+        }
         images.push({type:'input_text',text:JSON.stringify({...scope,pageNumber:page.pageNumber,regionMm,source:'Current exported PDF'})},
           {type:'input_image',image_url:'data:image/png;base64,'+shot.base64});
       }

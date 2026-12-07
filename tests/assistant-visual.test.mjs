@@ -52,6 +52,67 @@ test('stateless request trimming retains the latest capture and required tool ca
   assert.deepEqual(input[1].content,[older]);
   assert.ok(input[0].output.length>200*1024);
 });
+
+test('verified alternate drawing fix supersedes a rejected repair and obsolete repairs are skipped on resume',async()=>{
+  const id='branch',drawingId='drawing',sheetId='sheet',issueId='overlapping-dimension';
+  const base={native:{graph:{drawings:[]}}};
+  const branch={id,revision:0,base,candidate:base,commands:[],owner:'assistant'};
+  const commands={proposals:new Map([[id,branch]])};
+  const repair={drawingId,sheetId,issueIds:[issueId]};
+  const tool=(name,args)=>({type:'function_call',name,arguments:JSON.stringify(args),call_id:crypto.randomUUID()});
+  const cad=(name,inputs)=>tool('cad_command',{name,inputJson:JSON.stringify(inputs)});
+  const final={type:'message',content:[{text:'The sheet is ready.'}]};
+  const responses=[tool('compose_sheet',{drawingId}),cad('cad.drawing.repair.v1',repair),
+    cad('cad.drawing.sheet.patch.v1',{drawingId}),tool('editor_capture',{panel:'application'}),final,final];
+  const sharedAi={state:{connected:true,epoch:1},async request(){
+    assert.ok(responses.length,'unexpected model request');
+    return {status:'completed',output:[responses.shift()]};
+  }};
+  const assistant=new CadAssistant({doc:{commands,value:{revision:0},status:()=>({busy:false})},sharedAi});
+  assistant.modelConfig=()=>({model:'scripted',effort:'default',efforts:['default']});
+  assistant.accountUsage=async()=>{};
+  assistant.saveHistory=async()=>{};
+  assistant.visual.request=async args=>{
+    if(args.panel==='application')throw new Error('Panel capture DOM exceeds limit');
+    return {panel:'drawing',base64:'proof'};
+  };
+  let repairCalls=0,validations=0;
+  assistant.invoke=async(_actor,name,inputs)=>{
+    if(name==='cad.proposal.create.v1')return {id,revision:0};
+    if(name==='cad.drawing.repair.v1'){
+      repairCalls++;
+      throw Object.assign(new Error('No safe local repair on existing views.'),{code:'NeedsClarification'});
+    }
+    if(name==='cad.drawing.compose.v1'||name==='cad.drawing.sheet.patch.v1'){
+      branch.revision++;
+      branch.candidate={native:{graph:{drawings:[{id:drawingId,profile:'E5.M1-sheets/1',sheets:[{id:sheetId,revision:branch.revision}]}]}}};
+      branch.commands.push({name,inputs});
+      return {proposal:{id,revision:branch.revision}};
+    }
+    if(name==='cad.proposal.validate.v1'){validations++;return {proposal:{id,revision:branch.revision}};}
+    assert.equal(name,'cad.drawing.plan.audit.v1');
+    return inputs.collection==='pages'?{items:[{pageNumber:1}]}:{
+      summary:{blocking:0},pdfHash:'print-'+branch.revision,
+      items:branch.revision===1?[{issueId,severity:'warning',message:'Overlap'}]:[]
+    };
+  };
+  const makeTask=extra=>({deliverable:'drawing',visual:true,share:true,revision:0,startUsage:0,requests:0,tools:0,
+    history:{requestUsage:[],usage:{},steps:[]},...extra});
+  const task=makeTask();
+  await assistant.run(task,'execute',{},new AbortController().signal);
+  assert.equal(task.history.status,'completed');
+  assert.equal(assistant.proposal,id);
+  assert.equal(task.history.drawingRetry,undefined);
+  assert.equal(repairCalls,1);
+  assert.equal(validations,1);
+  assert.ok(task.history.steps.some(step=>step.tool==='editor_capture'&&step.status==='failed'));
+
+  const resumed=makeTask({proposalId:id,retry:{name:'cad.drawing.repair.v1',inputs:repair}});
+  await assistant.run(resumed,'execute',{},new AbortController().signal);
+  assert.ok(resumed.history.steps.some(step=>step.tool==='cad.drawing.repair.v1'&&step.status==='skipped'&&step.request===0));
+  assert.equal(repairCalls,1);
+  assert.equal(validations,2);
+});
 const setup=()=>{const doc={value:{documentId:'part',revision:2}},assistant={doc,currentTask:{share:true},commands:{proposals:new Map([['branch',{revision:1}]])}};return {assistant,bridge:new AssistantVisual(assistant)};};
 test('visual bridge leases presentation to exact branch/revision and rejects stale acknowledgements',async()=>{const {assistant,bridge}=setup(),pending=bridge.request({presentOnly:true,proposal:{id:'branch',revision:1}}),id=bridge.pending.request.id;assert.throws(()=>bridge.submit({id:'old'}),/replaced/);assistant.commands.proposals.get('branch').revision=2;assert.throws(()=>bridge.submit({id}),/changed/);assistant.commands.proposals.get('branch').revision=1;assert.deepEqual(bridge.submit({id}),{accepted:true});assert.deepEqual(await pending,{presented:true});assert.equal(bridge.pending,null);});
 test('visual capture requires sharing, bounded dimensions and an actual PNG response',async()=>{const {assistant,bridge}=setup();assistant.currentTask.share=false;await assert.rejects(bridge.request({}),/sharing/);assistant.currentTask.share=true;await assert.rejects(bridge.request({width:9999}),/image size/);const controller=new AbortController(),pending=bridge.request({signal:controller.signal}),id=bridge.pending.request.id;assert.throws(()=>bridge.submit({id,base64:Buffer.from('not a PNG').toString('base64')}),/PNG/);const rejected=assert.rejects(pending,/cancelled/);controller.abort();await rejected;assert.equal(bridge.pending,null);});

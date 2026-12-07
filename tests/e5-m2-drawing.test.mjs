@@ -3,6 +3,20 @@ import {extrusionDemo} from '../src/extrusion/demo.mjs';import {command} from '.
 import {verifyCommand} from '../src/commands/worker.mjs';
 import {finishingDemo} from '../src/extrusion/finishing-demo.mjs';
 import {sheetPatch} from '../src/drawing/patch.mjs';
+import {previewPaperSketch} from '../src/drawing/sketch.mjs';
+
+test('template sketch drives shared geometry from an expression without binding MAIN',async()=>{
+ const document=await extrusionDemo(),before=structuredClone(document),sketchId='paper-test';
+ const data={profile:'E1.M5-sketch/1',name:'Frame',plane:{kind:'datum',role:'xy'},
+  entities:[{id:'paper-line',type:'line',a:[10,10],b:[25,10],construction:false}],
+  constraints:[{id:'paper-length',type:'length',driving:true,refs:[{entityId:'paper-line',role:'entity'}],value:15}]};
+ const result=await previewPaperSketch(document,{sketchId,data,command:'constraint.update',
+  inputs:{sketchId,constraint:data.constraints[0],valueExpression:'20 mm',unbind:true}});
+ assert.deepEqual(result.drivers,[{constraintId:'paper-length',expression:'20 mm'}]);
+ const [line]=result.data.entities;
+ assert.ok(Math.abs(Math.hypot(line.b[0]-line.a[0],line.b[1]-line.a[1])-20)<1e-6);
+ assert.deepEqual(document,before);
+});
 const base={id:'front',name:'Front',orientation:'front',originMm:[60,100],scale:[1,1],hiddenLines:false,border:false},sheet={id:'sheet',name:'Sheet',format:'A4',widthMm:297,heightMm:210,projection:'first-angle',titleBlock:{visible:true,title:'Drawing',number:'TEST',revision:'A'},views:[base]},set=(d,s)=>command(d,'cad.drawing.sheet.set.v1',{drawingId:'drawing',sheet:s});
 test('old sheet envelopes remain valid; optional annotation schema rejects malformed geometry',async()=>{registry.validate('cad.drawing.sheet.set.v1',{drawingId:'drawing',sheet});const d=await extrusionDemo();assert.throws(()=>set(d,{...sheet,features:[{id:'f',type:'note',name:'Note',positionMm:[NaN,0],references:[]}]}));assert.throws(()=>set(d,{...sheet,features:[{id:'f',type:'note',name:'Note',viewId:'missing',positionMm:[0,0],references:[]}]}));});
 test('exact section cuts through the drilled plate, reveals both walls and hatches material only',async()=>{const d=set(await extrusionDemo(),{...sheet,views:[base,{id:'section',name:'Section A',orientation:'custom',direction:[-1,0,0],right:[0,-1,0],originMm:[150,100],scale:[1,1],hiddenLines:false,border:false,parentViewId:'front',projection:'first-angle',section:{baseViewId:'front',pointMm:[0,0],normal2D:[1,0],side:1,label:'A'}}]});const result=await buildDrawingSheets(d),v=result.sheets[0].views[1];assert.ok(v.visible.length>4);assert.equal(v.sectionHatch.length,2,'A through bore separates two cut-material regions');const strokes=v.sectionHatch.flatMap(edges=>hatchSegments(edges,45,1));assert.ok(strokes.length>10);assert.match(result.svg,/SECTION A/);assert.match(result.svg,/data-drawing-view="section"/);assert.equal(result.vector.images,0);const preview=await previewDrawingView(d,d.native.graph.drawings[0].sheets[0].views[1]);assert.equal(preview.view.id,'section');assert.equal(preview.view.sectionHatch.length,2);});

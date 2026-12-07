@@ -193,10 +193,23 @@ export class CadAssistant {
       ?'For an edit, use propose_plan with a short outcome. Fetch only cad.document.inspect.v1 if a planning context read is needed. Defer measurement, API discovery and drawing tools until execution. Ask the user to enable CAD sharing when needed.'
       :'Execute only the approved plan. Use cad_command and fetch API section schemas as needed. Ask when evidence is incomplete. The human reviews and applies changes separately. Never claim a change unless a tool confirmed it. The host creates and validates the isolated proposal automatically on the first write; never call proposal.create, validate or apply yourself.')
       +'\nFor a new part drawing, use compose_sheet as your first execution step. It inspects exact geometry and selects the needed views and dimensions. For an existing sheet, keep its IDs and use drawing.plan.audit and drawing.repair or sheet.patch.'
-       +'\n'+DRAWING_AGENT_POLICY+'\nVisual review: editor_capture returns the visible application or module as an image; select a compact resolution first. Capture at key stages and always verify the final drawing/model before reporting it ready. Human UI is locked during execution; the host presents the branch after every change.\nProject instructions: '+settings.instructions+'\nAPI index: '+JSON.stringify(apiReference().sections.map(({id})=>id))
+       +'\n'+DRAWING_AGENT_POLICY+'\nVisual review: editor_capture returns the visible application or module as an image; select a compact resolution first. For drawings, prefer the current printed PDF review supplied by the host. Capture a panel only when it supplies different evidence. When blocked, explain the failed operation, the actual diagnostic, and what remains in the proposal. Human UI is locked during execution; the host presents the branch after every change.\nProject instructions: '+settings.instructions+'\nAPI index: '+JSON.stringify(apiReference().sections.map(({id})=>id))
       +'\nAvailable CAD tools when sharing is enabled: '+[...readable,...writable].join(', ');
     const retained=task.proposalId&&this.commands.proposals.get(task.proposalId);let actor=retained?{kind:'agent',id:retained.owner,grantId:randomUUID(),effects:['ReadOnly','LocalProposal']}:undefined,proposal=retained?{id:retained.id,revision:retained.revision}:undefined,completed=false,paperReview=null,visualChecked=false,changedProposal=false,budgetReminder=false;
-    const failedWrites=new Set();
+    const failedWrites=new Map();
+    const explainFailure=(name,error)=>name+' · '+(error.code??'OperationFailed')+': '+error.message;
+    const currentRepairFindings=async inputs=>{
+      const found=new Set(),requested=new Set(inputs.issueIds);
+      let offset=0;
+      do{
+        const report=await this.invoke(actor,'cad.drawing.plan.audit.v1',{
+          drawingId:inputs.drawingId,sheetId:inputs.sheetId,purpose:inputs.purpose??task.drawingPurpose??'nominal-review',offset,limit:25,maxBytes:12000
+        },proposal,task.revision);
+        for(const item of report.items)if(requested.has(item.issueId))found.add(item.issueId);
+        offset=report.nextOffset;
+      }while(offset!=null&&found.size<requested.size);
+      return [...found];
+    };
     let blockedRequests=0,lastBlockingCount=Infinity,requestsWithoutSheet=0;
     const auditProblems=()=>[...new Set((paperReview?.issues??[]).filter(issue=>issue.severity==='error').map(issue=>issue.message))].slice(0,4).join(' ');
     const keepDraft=reason=>{
@@ -210,10 +223,17 @@ export class CadAssistant {
       if(phase==='execute'&&retained&&task.visual){this.liveProposal=proposal;await this.visual.request({proposal,presentOnly:true,panel:retained.candidate.native.graph.drawings.length?'drawing':'model',signal});}
       if(task.retry&&retained){
         trace.drawingRetry=task.retry;trace.workspaceId=retained.id;await this.saveHistory();
-        const resumed=await this.invoke(actor,task.retry.name,task.retry.inputs,proposal,task.revision);
-        proposal=resumed.proposal;changedProposal=true;this.liveProposal=proposal;delete trace.drawingRetry;
-        trace.steps.push({tool:task.retry.name,status:'completed',request:0});
-        if(task.visual)await this.visual.request({proposal,presentOnly:true,panel:'drawing',signal});
+        const {name,inputs}=task.retry;
+        const ids=name==='cad.drawing.repair.v1'?await currentRepairFindings(inputs):null;
+        if(ids&&!ids.length){
+          delete trace.drawingRetry;
+          trace.steps.push({tool:name,status:'skipped',request:0,result:{reason:'The saved findings are absent from the current drawing audit.'}});
+        }else{
+          const resumed=await this.invoke(actor,name,ids?{...inputs,issueIds:ids}:inputs,proposal,task.revision);
+          proposal=resumed.proposal;changedProposal=true;this.liveProposal=proposal;delete trace.drawingRetry;
+          trace.steps.push({tool:name,status:'completed',request:0});
+          if(task.visual)await this.visual.request({proposal,presentOnly:true,panel:'drawing',signal});
+        }
       }
       while(!settings.maxRequests||task.requests<settings.maxRequests){
         check(!signal.aborted,'Cancelled','Assistant request cancelled.');
@@ -271,10 +291,15 @@ export class CadAssistant {
             paperReview=review.result;
             input.push(...outputs.filter(o=>o.type!=='reasoning'||o.providerBlock||o.encrypted_content),{role:'user',content:review.content});continue;
           }
+          for(const [name,failure] of failedWrites){
+            if(name==='cad.drawing.repair.v1'&&proposal.revision>failure.revision&&
+              scopes.some(scope=>scope.drawingId===failure.inputs?.drawingId&&scope.sheetId===failure.inputs.sheetId)&&
+              !(await currentRepairFindings(failure.inputs)).length)failedWrites.delete(name);
+          }
           if(scopes.length&&(paperReview.blocking||!paperReview.visualReviewed||failedWrites.size)){
             const reason=[...paperReview.issues.filter(i=>i.severity==='error').slice(0,4).map(i=>i.message),
               ...(!paperReview.visualReviewed?['The exported pages still need print review in the editor.']:[]),
-              ...(failedWrites.size?['A requested CAD change was rejected.']:[])].join(' ');
+              ...[...failedWrites.values()].map(failure=>failure.reason)].join(' ');
             const question=text.split(/(?<=[?？])\s+/u).filter(part=>part.trim().endsWith('?')||part.trim().endsWith('？')).join(' ').slice(0,1200);
             if(keepDraft([reason,question].filter(Boolean).join('\n')))return;
           }
@@ -286,6 +311,7 @@ export class CadAssistant {
             this.proposal=result.proposal.id;trace.workspaceId=this.proposal;
             trace.steps.push({tool:'cad.proposal.validate.v1',status:'completed',request:task.requests});
           }
+          if(failedWrites.size)throw Object.assign(Error([...failedWrites.values()].map(failure=>failure.reason).join('\n')),{code:'CADChangeRejected'});
           trace.response=text.slice(0,12000);trace.status='completed';
           this.add('assistant',text,task.share);completed=!proposal||!failedWrites.size;return;
         }
@@ -293,11 +319,12 @@ export class CadAssistant {
         for(const call of toolCalls){
           task.tools++;trace.toolCalls=task.tools;
           check(!settings.maxTools||task.tools<=settings.maxTools,'ResourceLimit','Assistant tool limit reached.');
-          let result,name;
+          let result,name,writeInputs;
           try{
             const args=JSON.parse(call.arguments);
             this.progress(call.name==='cad_command'?args.name:call.name);
-            if(call.name==='editor_capture'){result=await this.visual.request({...args,proposal,signal});visualChecked=result.panel==='model'||result.panel==='application';trace.steps.push({tool:'editor_capture',status:'completed',request:task.requests,arguments:args,result:{panel:result.panel,width:result.width,height:result.height,proposalRevision:result.proposalRevision}});input.push({type:'function_call_output',call_id:call.call_id,output:[{type:'input_text',text:JSON.stringify({...result,base64:undefined})},{type:'input_image',image_url:'data:image/png;base64,'+result.base64}]});continue;}
+            if(call.name==='editor_capture'){const evidence=args.panel==='drawing'&&paperReview?.revision===proposal?.revision?paperReview?.sheets[0]:null;
+              result=await this.visual.request({...args,proposal,signal,...(evidence?{print:{drawingId:evidence.drawingId,sheetId:evidence.sheetId,pdfHash:evidence.pdfHash,pageNumber:evidence.pageNumber}}:{})});visualChecked=result.panel==='model'||result.panel==='application';trace.steps.push({tool:'editor_capture',status:'completed',request:task.requests,arguments:args,result:{panel:result.panel,width:result.width,height:result.height,proposalRevision:result.proposalRevision}});input.push({type:'function_call_output',call_id:call.call_id,output:[{type:'input_text',text:JSON.stringify({...result,base64:undefined})},{type:'input_image',image_url:'data:image/png;base64,'+result.base64}]});continue;}
             if(call.name==='api_section')result=assistantApiReference(args.id);
             else if(call.name==='propose_plan'&&phase==='plan'){
               check(task.share&&typeof args.summary==='string'&&args.summary.trim()&&args.summary.length<=4000,'InvalidInput','Share CAD context and provide a bounded plan.');
@@ -309,7 +336,7 @@ export class CadAssistant {
               const compose=call.name==='compose_sheet';
               name=compose?'cad.drawing.compose.v1':args.name;
               check(readable.has(name)||phase==='execute'&&writable.has(name),'PermissionDenied','This tool is outside the assistant authority.');
-              const argsObject=compose?Object.fromEntries(Object.entries(args).filter(([,value])=>value!==null)):JSON.parse(args.inputJson);
+              const argsObject=writeInputs=compose?Object.fromEntries(Object.entries(args).filter(([,value])=>value!==null)):JSON.parse(args.inputJson);
               if(['cad.drawing.compose.v1','cad.drawing.repair.v1'].includes(name)&&task.drawingPurpose&&!argsObject.purpose)argsObject.purpose=task.drawingPurpose;
               if(name==='cad.drawing.reconstruct.v1'||name==='cad.drawing.evidence.inspect.v1'){
                 check(task.svg,'NeedsClarification','Attach an orthographic SVG before reconstructing.');
@@ -329,7 +356,11 @@ export class CadAssistant {
               if(drawingWork)delete trace.drawingRetry;
               if(writable.has(name)){changedProposal=true;visualChecked=false;proposal=result.proposal;this.liveProposal=proposal;failedWrites.delete(name);if(task.visual)await this.visual.request({proposal,presentOnly:true,panel:/drawing/.test(name)?'drawing':'model',signal});}
             }
-          }catch(error){if(phase==='execute'&&writable.has(name))failedWrites.add(name);result={error:error.code??'InvalidInput',message:error.message};}
+          }catch(error){
+            if(phase==='execute'&&writable.has(name))failedWrites.set(name,{reason:explainFailure(name,error),revision:proposal?.revision??0,inputs:writeInputs});
+            if(trace.drawingRetry?.name===name&&!['ResourceLimit','ResultUnknown','OperationFailed','Cancelled'].includes(error.code))delete trace.drawingRetry;
+            result={error:error.code??'InvalidInput',message:error.message};
+          }
           trace.steps.push({tool:name??call.name,status:result?.error?'failed':'completed',...(result?.error?{error:result.message,errorCode:result.error}:{}),request:task.requests});
           if(trace.drawingRetry?.name===name&&['ResourceLimit','ResultUnknown','OperationFailed'].includes(result?.error))throw Object.assign(Error(result.message),{code:result.error});
           input.push({type:'function_call_output',call_id:call.call_id,output:JSON.stringify(result)});
@@ -408,7 +439,13 @@ export class CadAssistant {
         }
       }
     }catch(error){
-      if(this.currentTask){const trace=this.currentTask.history;trace.status=signal.aborted?'cancelled':'failed';trace.error={code:error.code??'OperationFailed',message:error.message};}
+      if(this.currentTask){
+        const trace=this.currentTask.history;
+        trace.status=signal.aborted?'cancelled':'failed';
+        trace.error={code:error.code??'OperationFailed',message:error.message};
+        trace.response=(trace.error.code+': '+trace.error.message).slice(0,12000);
+        this.add('assistant',trace.response,this.currentTask.share);
+      }
       throw error;
     }finally{
       if(this.currentTask){

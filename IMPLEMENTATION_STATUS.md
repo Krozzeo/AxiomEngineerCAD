@@ -1,3 +1,7 @@
+## Sheet sketch and drawing-assistant recovery in 0.5.8
+
+See [Sheet sketch and drawing-assistant recovery](docs/SHEET_SKETCH_058.md) for shared editor behavior, current audit rules and focused coverage.
+
 ## Drawing work and Sheet in 0.5.7
 
 See [Drawing work and sheet templates](docs/DRAWING_RECOVERY_057.md) for the architecture, local proof and remaining capacity boundaries. Exact-commit cross-platform acceptance and public installation are separate evidence.
