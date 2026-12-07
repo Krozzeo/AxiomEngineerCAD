@@ -8,17 +8,16 @@
   },
   "milestone": {
     "current": "E5.M4 drawing quality agent and title blocks follow-up",
-    "status": "0.5.6 contains professional capacity updates, drawing and sketch usability changes, and a verified correction for the assistant on multi-extrusion parts.",
+    "status": "0.5.7 stages drawing work for recovery, transports large exact results by verified artifacts, and expands Sheet template editing.",
     "next": "Validate and publish the experimental installation through Axiom Platform."
   },
   "lastDelivered": {
-    "version": "0.5.4",
-    "commit": "c0a9b02f07a44ed557fc49afce0145d7f95b88a1",
-    "pullRequest": 36,
-    "releaseUrl": "https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/experimental-pr-36-c0a9b02f07a44ed557fc49afce0145d7f95b88a1",
-    "acceptanceRun": 47224068786,
-    "publicationRun": 47228566620,
-    "verification": "Full exact-head acceptance and actual public Platform installation completed; see external deliverables/Engineer-E5-M4-0.5.4-delivery.json."
+    "version": "0.5.6",
+    "commit": "07b78b011154e3c4f771add38a0a98ebd8a67078",
+    "pullRequest": 37,
+    "releaseUrl": "https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/experimental-pr-37-07b78b011154e3c4f771add38a0a98ebd8a67078",
+    "acceptanceRun": 47711793053,
+    "verification": "Exact-head acceptance and public Platform 0.1.14 discovery, installation, activation and launch verified."
   },
   "constraints": [
     "MASTER_DESIGN is intent; implementation requires code and matching evidence.",
@@ -31,12 +30,12 @@
     "implementation": "IMPLEMENTATION_STATUS.md",
     "handoff": "AI_HANDOFF.md",
     "architecture": "docs/architecture/ADR_REGISTER.md",
-    "currentCadScope": "docs/TITLE_BLOCK_AGENT_FOLLOWUP.md",
+    "currentCadScope": "docs/DRAWING_RECOVERY_057.md",
     "deliveryGate": "docs/MILESTONE_DELIVERY.md",
     "verification": "docs/VERIFICATION.md"
   },
   "candidate": {
-    "version": "0.5.6",
+    "version": "0.5.7",
     "branch": "engineer/e5-drawing-quality",
     "status": "Experimental candidate pending exact-head acceptance and publication."
   },

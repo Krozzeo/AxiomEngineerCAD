@@ -48,7 +48,7 @@ function meshProof(shape,s){const faces=shape.faces,mesh=shape.mesh({tolerance:.
 // not rebuild the source B-Rep. Copy before semantic IDs or display transforms.
 const componentProofCache=new Map();let componentProofBytes=0;
 export async function buildProof(value,options={}){
- if(!options.viewportOnly&&value.native?.graph.drawings.some(d=>d.profile===SHEET_PROFILE)){const proof=await buildUncachedProof(value,{...options,viewportOnly:true});return {...proof,drawing:await buildDrawingSheets(value)};}
+ if(!options.viewportOnly&&value.native?.graph.drawings.some(d=>d.profile===SHEET_PROFILE)){const proof=await buildUncachedProof(value,{...options,viewportOnly:true});return {...proof,drawing:await buildDrawingSheets(value,{drawingId:options.drawingId??undefined})};}
  if(!options.componentPass||!options.viewportOnly)return buildUncachedProof(value,options);
  const key=hash({documentId:value.documentId,metadata:value.metadata,graph:value.native?.graph,experiment:value.experiment??null,assembly:value.assembly??null,options}),cached=componentProofCache.get(key);
  if(cached){componentProofCache.delete(key);componentProofCache.set(key,cached);return {...structuredClone(cached.proof),revision:value.revision,inputHash:hash(value)};}

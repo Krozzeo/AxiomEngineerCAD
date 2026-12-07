@@ -14,11 +14,13 @@ function witnessKey(feature){
 
 // A local edit to an existing sheet. Only additions that address a current
 // missing fact and moves that address a named print issue are eligible.
-export async function repairDrawing(value,input){
+export async function repairDrawing(value,input,{run=(_stage,compute)=>compute()}={}){
   const native=value.native?.graph.drawings.find(d=>d.id===input.drawingId)?.sheets?.find(s=>s.id===input.sheetId);
   check(native,'LostReference','Select an existing native drawing sheet.');
-  const proof=await buildDrawingSheets(value),model=await inspectManufacturingModel(value);
-  const before=await exactDrawingAudit(value,input,{proof,model});
+  const {proof,model,before}=await run('repair-source',async()=>{
+    const proof=await buildDrawingSheets(value,{drawingId:input.drawingId,sheetId:input.sheetId}),model=await inspectManufacturingModel(value);
+    return {proof,model,before:await exactDrawingAudit(value,input,{proof,model})};
+  });
   const selected=new Set(input.issueIds);
   const issues=before.issues.filter(i=>selected.has(i.issueId));
   check(issues.length===selected.size&&issues.length,'RevisionConflict','One or more findings are no longer current. Audit this sheet again.');
@@ -45,7 +47,7 @@ export async function repairDrawing(value,input){
   check(additions.length||moves.size,'NeedsClarification','No safe local repair on the existing views. Choose a new view or section, edit the disputed references, or request missing design intent.');
   const sheet={...native,features:[...nativeFeatures,...additions].map(f=>moves.has(f.id)?{...f,positionMm:moves.get(f.id)}:f)};
   const document=command(value,'cad.drawing.sheet.set.v1',{drawingId:input.drawingId,sheet});
-  const after=await exactDrawingAudit(document,input,{model});
+  const after=await run('repair-result',async()=>exactDrawingAudit(document,input,{model,proof:await buildDrawingSheets(document,{drawingId:input.drawingId,sheetId:input.sheetId})}));
   const sameFinding=i=>JSON.stringify([i.code,i.factId??null,i.featureId??null,[...(i.objectIds??i.annotationIds??[])].sort()]);
   const left=new Set(after.issues.map(sameFinding));
   const stillMissing=new Set(after.coverage.filter(f=>f.status==='missing').map(f=>f.factId));

@@ -91,7 +91,7 @@ export class CadAssistant {
     return this.historyRead;
   }
   async saveHistory(){
-    if(this.doc.closed)return;
+    if(this.doc.closed||!this.tasks?.length)return;
     while(this.tasks.length>1&&Buffer.byteLength(JSON.stringify(this.tasks))>historyBytes-1024)this.tasks.shift();
     if(Buffer.byteLength(JSON.stringify(this.tasks))>historyBytes-1024){
       this.historyError='This task is too large to persist in the local history. Download it before closing.';
@@ -107,9 +107,9 @@ export class CadAssistant {
   async capture(input){return this.visual.submit(input);}
   progress(tool){const task=this.currentTask?.history;if(!task)return;const entry={tool,text:progressText(tool),at:new Date().toISOString()};task.progress??=[];task.progress.push(entry);}
   resumableDraft(){
-    const record=this.tasks?.findLast(t=>t.status==='draft retained'&&this.commands.proposals.has(t.workspaceId));
+    const record=this.tasks?.findLast(t=>(t.status==='draft retained'||t.status==='running'&&t.drawingRetry&&this.commands.proposals.get(t.workspaceId)?.state==='Suspended')&&this.commands.proposals.has(t.workspaceId));
     const p=record&&this.commands.proposals.get(record.workspaceId);
-    return p&&(p.state==='Draft'||p.state==='Suspended'&&p.recoverableDraft)&&p.baseRevision===this.doc.value.revision?{id:p.id,revision:p.revision,reason:record.draftReason,objective:record.objective}:null;
+    return p&&(p.state==='Draft'||p.state==='Suspended'&&p.recoverableDraft)&&p.baseRevision===this.doc.value.revision?{id:p.id,revision:p.revision,reason:record.draftReason??'Drawing computation was interrupted before completion.',objective:record.objective}:null;
   }
   async status(){
     await Promise.all([this.ledger(),this.loadHistory()]);
@@ -201,13 +201,20 @@ export class CadAssistant {
     const auditProblems=()=>[...new Set((paperReview?.issues??[]).filter(issue=>issue.severity==='error').map(issue=>issue.message))].slice(0,4).join(' ');
     const keepDraft=reason=>{
       const branch=proposal&&this.commands.proposals.get(proposal.id);
-      if(!branch?.commands.length)return false;
+      if(!branch||!branch.commands.length&&!trace.drawingRetry)return false;
       this.proposal=null;trace.status='draft retained';trace.workspaceId=branch.id;
-      trace.draftReason=reason;trace.drawingPurpose=task.drawingPurpose;trace.response='Drawing draft retained. '+reason;
+      trace.draftReason=reason;trace.drawingPurpose=task.drawingPurpose;trace.response=(changedDrawingSheets(branch).length?'Drawing draft retained. ':'Drawing work saved for retry. No new sheet has been committed. ')+reason;
       this.add('assistant',trace.response,task.share);completed=true;return true;
     };
     try{
       if(phase==='execute'&&retained&&task.visual){this.liveProposal=proposal;await this.visual.request({proposal,presentOnly:true,panel:retained.candidate.native.graph.drawings.length?'drawing':'model',signal});}
+      if(task.retry&&retained){
+        trace.drawingRetry=task.retry;trace.workspaceId=retained.id;await this.saveHistory();
+        const resumed=await this.invoke(actor,task.retry.name,task.retry.inputs,proposal,task.revision);
+        proposal=resumed.proposal;changedProposal=true;this.liveProposal=proposal;delete trace.drawingRetry;
+        trace.steps.push({tool:task.retry.name,status:'completed',request:0});
+        if(task.visual)await this.visual.request({proposal,presentOnly:true,panel:'drawing',signal});
+      }
       while(!settings.maxRequests||task.requests<settings.maxRequests){
         check(!signal.aborted,'Cancelled','Assistant request cancelled.');
         check(!settings.maxProjectTokens||this.usage<settings.maxProjectTokens,'ResourceLimit','Project token budget reached.');
@@ -316,12 +323,15 @@ export class CadAssistant {
                 changedProposal=true;this.liveProposal=proposal;trace.workspaceId=proposal.id;trace.steps.push({tool:'cad.proposal.create.v1',status:'completed',request:task.requests});
                 if(task.visual)await this.visual.request({proposal,presentOnly:true,panel:/drawing/.test(name)?'drawing':'model',signal});
               }
+              const drawingWork=['cad.drawing.compose.v1','cad.drawing.repair.v1'].includes(name);
+              if(drawingWork){task.deliverable='drawing';trace.drawingRetry={name,inputs:argsObject};await this.saveHistory();}
               result=await this.invoke(actor,name,argsObject,proposal,task.revision);
-              if(['cad.drawing.compose.v1','cad.drawing.repair.v1'].includes(name))task.deliverable='drawing';
+              if(drawingWork)delete trace.drawingRetry;
               if(writable.has(name)){changedProposal=true;visualChecked=false;proposal=result.proposal;this.liveProposal=proposal;failedWrites.delete(name);if(task.visual)await this.visual.request({proposal,presentOnly:true,panel:/drawing/.test(name)?'drawing':'model',signal});}
             }
           }catch(error){if(phase==='execute'&&writable.has(name))failedWrites.add(name);result={error:error.code??'InvalidInput',message:error.message};}
           trace.steps.push({tool:name??call.name,status:result?.error?'failed':'completed',...(result?.error?{error:result.message,errorCode:result.error}:{}),request:task.requests});
+          if(trace.drawingRetry?.name===name&&['ResourceLimit','ResultUnknown','OperationFailed'].includes(result?.error))throw Object.assign(Error(result.message),{code:result.error});
           input.push({type:'function_call_output',call_id:call.call_id,output:JSON.stringify(result)});
         }
       }
@@ -329,7 +339,7 @@ export class CadAssistant {
     }catch(error){
       const branch=proposal&&this.commands.proposals.get(proposal.id);
       const interrupted=error.code==='ResourceLimit'||signal.reason?.name==='TimeoutError'||['IncompleteDrawing','OperationFailed','LostReference','ResultUnknown','UnsupportedCapability','NeedsClarification','AX_AI_0001'].includes(error.code);
-      if(phase==='execute'&&interrupted&&!this.active?.signal.aborted&&branch&&changedDrawingSheets(branch,task).length&&keepDraft([error.message,auditProblems()].filter(Boolean).join(' ')))return;
+      if(phase==='execute'&&interrupted&&!this.active?.signal.aborted&&branch&&(trace.drawingRetry||changedDrawingSheets(branch,task).length)&&keepDraft([error.message,auditProblems()].filter(Boolean).join(' ')))return;
       throw error;
     }finally{
       if(!completed&&proposal&&changedProposal){
@@ -355,12 +365,12 @@ export class CadAssistant {
       if(input.action==='resume'){
         const saved=this.resumableDraft();
         check(saved&&input.id===saved.id&&input.share===true,'PermissionDenied','Choose the current saved draft and enable CAD context sharing to resume.');
-        const previous=this.tasks.findLast(t=>t.workspaceId===saved.id&&t.status==='draft retained');
+        const previous=this.tasks.findLast(t=>t.workspaceId===saved.id&&(t.status==='draft retained'||t.status==='running'&&t.drawingRetry));
         const branch=await this.commands.resumeAssistantDraft(saved.id);
         const comment=typeof input.text==='string'?input.text.trim().slice(0,8000):'';
         const summary=[previous.objective,comment].filter(Boolean).join('\n');
         const task={id:randomUUID(),revision:this.doc.value.revision,share:true,proposalId:branch.id,visual:input.visualBridge===true,
-          summary,deliverable:'drawing',drawingPurpose:previous.drawingPurpose??'nominal-review',context:{focus:'drawing',share:true},startUsage:this.usage,requests:0,tools:0};
+          summary,retry:!comment?previous.drawingRetry:null,deliverable:'drawing',drawingPurpose:previous.drawingPurpose??'nominal-review',context:{focus:'drawing',share:true},startUsage:this.usage,requests:0,tools:0};
         task.history={id:task.id,projectId:this.doc.value.documentId,objective:summary,createdAt:new Date().toISOString(),status:'running',phase:'execute',
           requests:0,toolCalls:0,usage:{totalTokens:0},requestUsage:[],steps:[],messages:[],continuedFrom:previous.id};
         this.currentTask=task;this.tasks.push(task.history);this.add('user',comment||'Resume drawing draft',true);

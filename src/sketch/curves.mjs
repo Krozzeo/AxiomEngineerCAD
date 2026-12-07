@@ -20,6 +20,19 @@ export function circularSegments(entity,steps=96){
   const at=entity.type==='arc'?t=>arcPoint(entity,t):t=>[entity.center[0]+entity.radius*Math.cos(t*tau),entity.center[1]+entity.radius*Math.sin(t*tau)];
   return Array.from({length:count},(_,i)=>[at(i/count),at((i+1)/count)]);
 }
+export function sketchPrimitive(common,mode,a,b,third,fourth){
+ if(mode==='point')return {...common,type:'point',point:b};
+ if(mode==='circle')return {...common,type:'circle',center:a,radius:Math.hypot(...b.map((n,i)=>n-a[i]))};
+ if(mode==='midpoint-line'||mode==='center-rectangle')return {...common,type:mode==='midpoint-line'?'line':'rectangle',a:a.map((n,i)=>2*n-b[i]),b};
+ if(mode==='three-rectangle')return {...common,type:'rectangle',a,b,corner:third};
+ if(mode==='control-spline')return {...common,type:'spline',a,b:fourth,control1:b,control2:third};
+ if(mode==='three-circle'||mode==='three-arc'){
+  const circle=circleThrough(a,b,third);
+  if(!circle)return null;
+  return mode==='three-circle'?{...common,type:'circle',center:circle.center,radius:circle.radius}:{...common,...circle,type:'arc',a,b:third};
+ }
+ return {...common,a,b};
+}
 export function arcFromPoints(center,a,end){
   const startVector=delta(a,center),endVector=delta(end,center),radius=Math.hypot(...startVector),length=Math.hypot(...endVector);
   if(radius<=.01||length<=eps)return null;

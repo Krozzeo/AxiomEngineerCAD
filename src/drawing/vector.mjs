@@ -28,7 +28,13 @@ export function renderSheets(sheets,source){
  const pages=sheets.map(sheet=>renderSheet(sheet,source,{recordInk:true})),objects=['',''],kids=[];
  for(const p of pages){const pageId=objects.length+1,fontId=pageId+1,streamId=pageId+13;kids.push(pageId+' 0 R');objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n(p.width*72/25.4)} ${n(p.height*72/25.4)}] /Resources << /Font << ${FONTS.map((_,i)=>'/F'+(i+1)+' '+(fontId+i)+' 0 R').join(' ')} >> >> /Contents ${streamId} 0 R >>`,...FONTS.map(font=>`<< /Type /Font /Subtype /Type1 /BaseFont /${font} /Encoding /WinAnsiEncoding >>`),`<< /Length ${Buffer.byteLength(p.stream)} >>\nstream\n${p.stream}endstream`);}
  objects[0]='<< /Type /Catalog /Pages 2 0 R >>';objects[1]=`<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${pages.length} >>`;
- let pdf='%PDF-1.4\n',offsets=[0];for(let i=0;i<objects.length;i++){offsets.push(Buffer.byteLength(pdf));pdf+=`${i+1} 0 obj\n${objects[i]}\nendobj\n`;}const xref=Buffer.byteLength(pdf);pdf+=`xref\n0 ${objects.length+1}\n0000000000 65535 f \n${offsets.slice(1).map(v=>String(v).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<< /Size ${objects.length+1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+ const pdfParts=['%PDF-1.4\n'],offsets=[0];let xref=Buffer.byteLength(pdfParts[0]);
+ for(const [i,object] of objects.entries()){
+   const part=`${i+1} 0 obj\n${object}\nendobj\n`;
+   offsets.push(xref);pdfParts.push(part);xref+=Buffer.byteLength(part);
+ }
+ pdfParts.push(`xref\n0 ${objects.length+1}\n0000000000 65535 f \n${offsets.slice(1).map(v=>String(v).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<< /Size ${objects.length+1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+ const pdf=pdfParts.join('');
  const pageAudits=pages.map((p,i)=>auditPrintedSheet(sheets[i],p.ink,source));
  const checked=verifyPrintedPdf(pdf,pages,FONTS);
  for(const [i,page] of pageAudits.entries()){
@@ -98,7 +104,7 @@ export function renderSheet(sheet,source,{frame=true,recordInk=false,inkOnly=fal
   const body=svg.splice(start).join('');svg.push(`<g data-drawing-feature="${xml(feature.id)}" data-reference-state="${xml(result.state)}">${body}</g>`);
  }
  if(inkOnly)return {ink};
- return {width:w,height:h,ink,fragment:svg.join(''),operations:ops,stream:`q\n2.834645669291339 0 0 2.834645669291339 0 0 cm\n0.18 w\n0.09 0.17 0.25 RG\n${ops.join('\n')}\nQ\n`,svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}mm" height="${h}mm"><rect width="${w}" height="${h}" fill="white"/><g transform="translate(0,${h}) scale(1,-1)" fill="none" stroke="#172b40" stroke-width="0.18">${svg.join('')}</g></svg>`};
+ return {width:w,height:h,ink,fragment:svg.join(''),operations:ops,stream:`q\n2.834645669291339 0 0 2.834645669291339 0 0 cm\n0.18 w\n0.09 0.17 0.25 RG\n${ops.join('\n')}\nQ\n`,svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}mm" height="${h}mm"><rect width="${w}" height="${h}" fill="white"/><g transform="translate(0,${h}) scale(1,-1)" fill="none" stroke="#172b40" stroke-width="0.18">${svg.join('')}</g>${frame?`<rect data-sheet-edge="true" x=".2" y=".2" width="${w-.4}" height="${h-.4}" fill="none" stroke="#969ca3" stroke-width="1" vector-effect="non-scaling-stroke" pointer-events="stroke"/>`:''}</svg>`};
 }
 
 function markFilledLoops(loops,mark){

@@ -3,7 +3,7 @@ import {equationInspector} from './sketch-equation.mjs';
 import {sketchTransforms} from './sketch-transform.mjs';
 import {commandColumn,commandGrid,commandMenu,sizeCommand} from './ribbon-sizes.mjs';
 import {segmentPath} from './segment-path.mjs';
-import {arcFromPoints,circular,circularSegments,nearestParameter,polygonPoints,circleThrough,rectanglePoints,splineSegments,interpolatedSplines,pointOn,equationSegments} from '/curves.mjs';
+import {arcFromPoints,circular,circularSegments,nearestParameter,polygonPoints,sketchPrimitive,rectanglePoints,splineSegments,interpolatedSplines,pointOn,equationSegments} from '/curves.mjs';
 import {dragSnapExclusions} from './sketch-snap.mjs';
 import {sketchHits} from './sketch-picking.mjs';
 import {createSelectionMenu} from './selection-menu.mjs';
@@ -272,20 +272,13 @@ function candidate(a,b){
   return {...common,...arc};
  }
  if(mode==='polygon')return {...common,center:a,vertex:b,sides:polygonSides};
- if(mode==='midpoint-line')return {...common,type:'line',a:a.map((n,i)=>2*n-b[i]),b};
- if(mode==='center-rectangle')return {...common,type:'rectangle',a:a.map((n,i)=>2*n-b[i]),b};
  if(multiClick[mode]){
   const points=[...placementPoints,b],start=points[0],end=points.at(-1);
   if(points.length<multiClick[mode])return {...common,type:'line',a:start,b:end};
   const [,middle,third]=points;
-  if(mode==='control-spline')return {...common,type:'spline',a:start,control1:middle,control2:third,b:end};
-  if(mode==='three-rectangle')return {...common,type:'rectangle',a:start,b:middle,corner:end};
-  const circle=circleThrough(start,middle,end);
-  if(!circle)return {...common,type:'line',a:start,b:end};
-  if(mode==='three-circle')return {...common,type:'circle',center:circle.center,radius:circle.radius};
-  return {...common,...circle,type:'arc',a:start,b:end};
+  return sketchPrimitive(common,mode,start,middle,third,end)??{...common,type:'line',a:start,b:end};
  }
- return mode==='point'?{...common,point:b}:mode==='circle'?{...common,center:a,radius:Math.hypot(b[0]-a[0],b[1]-a[1])}:{...common,a,b};}
+ return sketchPrimitive(common,mode,a,b);}
 function snapPosition(event,{exclude=null,offset=[0,0]}={}){const raw=coordinate(event).map((n,i)=>n+offset[i]);if(event.ctrlKey)return {coordinate:raw,ref:null};const frame=r.presentedFrame,box=canvas.getBoundingClientRect();if(!frame)return {coordinate:raw,ref:null};const candidates=[],excluded=drag?dragSnapExclusions(items,current.constraints,drag.ref,preview):new Set(),goal=project(world(raw),frame.matrix,frame.width,frame.height);for(const e of (drag?items:preview??items)){if(e.referenceOnly||e.external&&!e.converted||e.id===exclude)continue;for(const role of refs(e))if(e.type!=='equation-curve'&&(!role.startsWith('control')||selectionRefs().some(ref=>ref.entityId===e.id))&&!excluded.has(e.id+':'+role))candidates.push({coordinate:point(e,role),ref:{entityId:e.id,role}});}candidates.push({coordinate:[0,0],ref:{entityId:'origin:reference-frame',role:'point'}});for(const candidate of candidates){const q=project(world(candidate.coordinate),frame.matrix,frame.width,frame.height);candidate.distance=Math.hypot((goal[0]-q[0])*box.width/frame.width,(goal[1]-q[1])*box.height/frame.height);if(q[2]<0||q[2]>1)candidate.distance=Infinity;}candidates.sort((a,b)=>(a.ref.entityId==='origin:reference-frame'&&a.distance<=12?-1:b.ref.entityId==='origin:reference-frame'&&b.distance<=12?1:a.distance-b.distance));if(candidates[0]?.distance<=12)return candidates[0];if(anchor&&mode==='line'&&!exclude){const dx=raw[0]-anchor[0],dy=raw[1]-anchor[1],length=Math.hypot(dx,dy);if(length>1e-8){if(Math.abs(dy)/length<Math.sin(Math.PI/36))return {coordinate:[raw[0],anchor[1]],ref:null,alignment:'horizontal'};if(Math.abs(dx)/length<Math.sin(Math.PI/36))return {coordinate:[anchor[0],raw[1]],ref:null,alignment:'vertical'};}}return {coordinate:raw,ref:null};}
 let placeTask=Promise.resolve();
  async function place(event){

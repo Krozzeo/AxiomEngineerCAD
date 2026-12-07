@@ -149,27 +149,32 @@ function prepareLayout(value,input,work,geo,layout){
   sheet.features=features.map(f=>edits.has(f.id)?{...f,positionMm:edits.get(f.id)}:f);
   return {sheet,warnings,blocking:repaired.audit.blockingCount,repaired:edits.size,layout};
 }
-export async function composeDrawing(value,input){
+export async function composeDrawing(value,input,{run=(_stage,compute)=>compute()}={}){
   check(!value.native?.graph.drawings.some(d=>d.id===input.drawingId),'RevisionConflict','Choose a new drawing identity; composition does not overwrite an existing sheet.');
-  const work=await preparation(value,input),index=input.planIndex??0,plan=work.options[index];
+  const work=await run('inventory-and-probes',()=>preparation(value,input)),index=input.planIndex??0,plan=work.options[index];
   check(plan,'InvalidInput','The chosen alternative is unavailable for the specified primary view and constraints.');
-  const geo=await selectedGeometry(value,input,work,plan);
+  const geo=await run('chosen-projections',()=>selectedGeometry(value,input,work,plan));
   const first=geo.layouts[0],shortlist=[first],keys=new Set([first.format+first.width+first.scale.join('/')]);
   for(const layout of geo.layouts.slice(1)){
     const key=layout.format+layout.width+layout.scale.join('/');
     if(keys.has(key))continue;
     keys.add(key);shortlist.push(layout);if(shortlist.length>=3)break;
   }
-  let best;
-  for(const layout of shortlist){
-    const candidate=prepareLayout(value,input,work,geo,layout);
-    if(!best||candidate.blocking<best.blocking||candidate.blocking===best.blocking&&layout.score<best.layout.score)best=candidate;
-    if(!candidate.blocking&&layout.overflow<.01)break;
-  }
+  const best=await run('layout',()=>{
+    let best;
+    for(const layout of shortlist){
+      const candidate=prepareLayout(value,input,work,geo,layout);
+      if(!best||candidate.blocking<best.blocking||candidate.blocking===best.blocking&&layout.score<best.layout.score)best=candidate;
+      if(!candidate.blocking&&layout.overflow<.01)break;
+    }
+    return best;
+  });
   const document=command(value,'cad.drawing.sheet.set.v1',{drawingId:work.id,sheet:best.sheet});
-  const proof=await buildDrawingSheets(document);
-  const audit=await exactDrawingAudit(document,{drawingId:work.id,sheetId:best.sheet.id,purpose:input.purpose},{proof,model:work.model});
-  const page=proof.sheets.find(s=>s.drawingId===work.id&&s.id===best.sheet.id);
+  const {audit,page,vectorPageGenerated}=await run('audit',async()=>{
+    const proof=await buildDrawingSheets(document,{drawingId:work.id,sheetId:best.sheet.id});
+    const audit=await exactDrawingAudit(document,{drawingId:work.id,sheetId:best.sheet.id,purpose:input.purpose},{proof,model:work.model});
+    return {audit,page:proof.sheets.find(s=>s.drawingId===work.id&&s.id===best.sheet.id),vectorPageGenerated:proof.printAudit?.verifiedPdf===true};
+  });
   const warnings=[...geo.warnings,...best.warnings];
   const additionalSheet=best.layout.overflow>.01||best.blocking>0&&audit.issues.some(i=>['TextOverlap','StrokeThroughText','OutsidePrintFrame','ViewOverlap','TitleBlockOverlap','FillBehindText'].includes(i.code));
   if(additionalSheet)warnings.push({code:'AdditionalSheetRequired',intent:'layout',message:'Dense or oversized content still needs another sheet. Preserve each section/detail parent with its annotations when splitting.'});
@@ -184,7 +189,7 @@ export async function composeDrawing(value,input){
     views:page.views.length,dimensions:rows.length,dimensionSummary:rows.slice(0,14).map(f=>({id:f.id,name:f.name,viewId:f.viewId,mode:f.mode,value:f.value,unit:f.unit,state:f.state})),
     requestedIntents:input.dimensions??['adaptive'],readyForHumanReview:ready,manufacturingApproved:false,
     verification:{exactProjection:true,referencesResolved:page.features.every(f=>f.state==='Resolved'),
-      sourceModelPreserved:true,measuredValues:rows.every(f=>f.state==='Resolved'&&!f.overrideValue),vectorPageGenerated:proof.printAudit?.verifiedPdf===true},
+      sourceModelPreserved:true,measuredValues:rows.every(f=>f.state==='Resolved'&&!f.overrideValue),vectorPageGenerated},
     continuation:additionalSheet?{status:'additional-sheet-required',reason:'The native drawing owns one independently editable sheet. Continue in a second sheet and retain its own parent views.',
       viewIds:best.sheet.views.filter(v=>v.section||v.detail).map(v=>v.id).slice(0,8),issueIds:failures.slice(0,8).map(i=>i.issueId)}:undefined,
     repairedPlacements:best.repaired,audit:summary,warnings:[...warnings,...failures.slice(0,4).map(i=>({code:i.code,issueId:i.issueId,message:i.message}))].slice(0,10),

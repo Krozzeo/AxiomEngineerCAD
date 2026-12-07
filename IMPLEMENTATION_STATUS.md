@@ -1,3 +1,7 @@
+## Drawing work and Sheet in 0.5.7
+
+See [Drawing work and sheet templates](docs/DRAWING_RECOVERY_057.md) for the architecture, local proof and remaining capacity boundaries. Exact-commit cross-platform acceptance and public installation are separate evidence.
+
 ## Drawing quality development
 
 Drawing quality development is described in [Drawing quality and pilot](docs/DRAWING_QUALITY.md). In the current working copy, unsheeted multi-feature parts can be presented in an AI branch before composition. Composition and its independent audit use exact side-view endpoints to locate isolated planar faces and define inclined reliefs. The reported part was recomposed locally with zero blocking audit findings. The assistant reviews the first native sheet immediately, trims older evidence before each provider request, and retains a draft after three correction rounds without reducing the number of blockers. This working copy has not been published.

@@ -6,6 +6,7 @@ import {icon} from './icons.mjs';
 import {templateSketchData,templateSketchItems} from './paper-template-sketch.mjs';
 import {BLOCK_ANCHORS,blockPlacement,frameTemplateContext,FRAME_PRESETS} from './sheet-decorations.mjs';
 import {viewModel} from './style.mjs';
+import {editContextBar} from './edit-context-bar.mjs';
 // Drafts remain local until Apply. All template annotations use the existing Drawing tools.
 export function drawingTitleBlock({document,canvas,host,sheet,sheets,geometry,source,save,restore,beforeOpen,tools,sketch,preview,navigation,notice}){
  let frameTarget=false,closing=false,activeIndex=0,previousTab=null,draft=null,editing=false,mode=null,anchors=[],selected=null,selectedField=null,library=[],locked=[];
@@ -37,6 +38,43 @@ export function drawingTitleBlock({document,canvas,host,sheet,sheets,geometry,so
  const ribbon=document.querySelector('[data-operations=Drawing]'); const entry=()=>ribbon.querySelector('[data-drawing-operation=sheet]');
  const block=()=>frameTarget?draft.frame:activeIndex===0?draft.titleBlock:draft.additionalTitleBlocks[activeIndex-1];
  const template=()=>draft?block().template:null;
+ function makeFrame({empty=false}={}){
+  draft.frame??={preset:'custom',margins:[...FRAME_PRESETS.standard.margins]};
+  draft.frame.preset='custom';
+  const [left,right,bottom,top]=draft.frame.margins,w=draft.widthMm-right,h=draft.heightMm-top;
+  const points=[[left,bottom],[w,bottom],[w,h],[left,h]];
+  return {id:uid('frame'),name:'Custom frame',widthMm:draft.widthMm,heightMm:draft.heightMm,
+   items:empty?[]:points.map((a,i)=>({id:uid('frame-line'),type:'line',points:[a,points[(i+1)%4]],construction:false})),
+   annotations:[],fields:[]};
+ }
+ function exportFrame(){
+  const frame=draft.frame??{preset:'standard',margins:[...FRAME_PRESETS.standard.margins]};
+  const payload={format:'axiom-drawing-frame',version:1,frame};
+  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(payload)],{type:'application/json'}));
+  a.href=url;a.download=(frame.template?.name??'Frame').replace(/[^a-z0-9_-]/gi,'_')+'.axiom-frame';
+  a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }
+ function importFrame(){
+  const owner=draft,input=document.createElement('input');
+  input.type='file';input.accept='.axiom-frame';
+  input.onchange=async()=>{
+   try{
+    const file=input.files[0];if(!file)return;
+    if(file.size>2_000_000)throw Error('Frame file is too large.');
+    const payload=JSON.parse(await file.text()),f=payload.frame;
+    if(draft!==owner)return;
+    if(payload.format!=='axiom-drawing-frame'||payload.version!==1||!f||
+      !Object.hasOwn(FRAME_PRESETS,f.preset)||f.margins?.length!==4||
+      !f.margins.every(v=>Number.isFinite(v)&&v>=0&&v<=1000)||
+      f.margins[0]+f.margins[1]>=draft.widthMm||f.margins[2]+f.margins[3]>=draft.heightMm)
+     throw Error('This frame does not leave a printable area on the current sheet.');
+    const imported=f.template&&readTitleBlockFile(titleBlockFile(f.template));
+    draft.frame={preset:f.preset,margins:f.margins,...(imported?{template:imported}:{})};
+    paint();inspector();
+   }catch(error){notice(error.message);}
+  };
+  input.click();
+ }
  function focusSketch(on){
   const tabs=document.querySelector('.ribbon-tabs'),sketch=tabs?.querySelector('[data-operation-tab=Sketch]')??[...(tabs?.querySelectorAll('[role=tab]')??[])].find(t=>t.textContent.trim()==='Sketch');
   if(on){previousTab=tabs?.querySelector('[aria-selected=true]');sketch?.click();}
@@ -51,7 +89,13 @@ export function drawingTitleBlock({document,canvas,host,sheet,sheets,geometry,so
   {const page=renderSheet(template()?virtual():{...draft,additionalTitleBlocks:[],views:[],features:[]},source(),{frame:false}),wrapper=document.createElementNS(svg.namespaceURI,'g');wrapper.setAttribute('data-title-block-editor','');wrapper.setAttribute('transform',`translate(0 ${draft.heightMm}) scale(1 -1)`);wrapper.setAttribute('fill','none');wrapper.setAttribute('stroke','#172b40');wrapper.innerHTML=page.fragment;svg.append(wrapper);}
   navigation.mount(draft.id);if(selected){for(const n of svg.querySelectorAll('[data-drawing-edge]'))if(n.dataset.drawingEdge===selected)n.setAttribute('stroke','#4141ed');}tools()?.decorate();
  }
- function inspector(){if(!draft||sketch().paperDraft)return;host.hidden=false;host.replaceChildren();document.querySelector('.proof-inspector').hidden=true;window.engineerDock.openPanel('inspector');const h=document.createElement('h3');h.textContent=editing?'Edit Title Block':'Sheet';host.append(h);const ui=drawingFields(document,host,notice);ui.number=(label,value,fn)=>ui.field(label,value,fn,'number');
+ function inspector(){
+  if(!draft||sketch().paperDraft)return;
+  const scroll=[];for(let node=host;node;node=node.parentElement)if(node.scrollTop)scroll.push([node,node.scrollTop]);
+  renderInspector();
+  for(const [node,top] of scroll)node.scrollTop=top;
+ }
+ function renderInspector(){host.hidden=false;host.replaceChildren();document.querySelector('.proof-inspector').hidden=true;window.engineerDock.openPanel('inspector');const h=document.createElement('h3');h.textContent=editing?'Edit Title Block':'Sheet';host.append(h);const ui=drawingFields(document,host,notice);ui.number=(label,value,fn)=>ui.field(label,value,fn,'number');
   if(!editing){
    ui.field('Name',draft.name,value=>{draft.name=value;});
    const choiceField=(caption,entries,value,change)=>{
@@ -79,18 +123,24 @@ export function drawingTitleBlock({document,canvas,host,sheet,sheets,geometry,so
     if(value<0||value>1000||margins[0]+margins[1]>=draft.widthMm||margins[2]+margins[3]>=draft.heightMm)throw Error('Frame margins must leave space on the sheet.');
     draft.frame={...draft.frame,preset:'custom',margins};paint();inspector();
    });
-   host.append(button('Edit frame sketch','edit',async()=>{
-    draft.frame??={preset:'custom',margins:[10,10,10,10]};draft.frame.preset='custom';
-    if(!draft.frame.template){
-     const [left,right,bottom,top]=draft.frame.margins,w=draft.widthMm-right,h=draft.heightMm-top,points=[[left,bottom],[w,bottom],[w,h],[left,h]];
-     draft.frame.template={id:uid('frame'),name:'Custom frame',widthMm:draft.widthMm,heightMm:draft.heightMm,items:points.map((a,i)=>({id:uid('frame-line'),type:'line',points:[a,points[(i+1)%points.length]],construction:false})),annotations:[],fields:[]};
-    }
-    frameTarget=true;await startEdit(false);
-   }));
+   const frameActions=document.createElement('div');frameActions.className='drawing-decoration-actions';
+   async function editFrame({copy=false,empty=false}={}){
+    if(empty||!draft.frame?.template){const geometry=makeFrame({empty});draft.frame.template=geometry;}
+    draft.frame.preset='custom';frameTarget=true;await startEdit(copy);
+   }
+   frameActions.append(button('Edit frame sketch','edit',()=>editFrame()),button('Copy frame template','copy',()=>editFrame({copy:true})),
+    button('New frame template','plus',()=>editFrame({empty:true})),button('Export frame','download',exportFrame),button('Import frame','import',importFrame));
+   host.append(frameActions);
    heading('Title block');
    choiceField('Title block instance',[draft.titleBlock,...(draft.additionalTitleBlocks??[])].map((item,i)=>[String(i),item.template?.name??'Main title block']),String(activeIndex),value=>{activeIndex=Number(value);paint();inspector();});
-   host.append(button('Add title block','plus',()=>{(draft.additionalTitleBlocks??=[]).push({id:uid('title-block'),visible:true,title:'',number:'',revision:'',anchor:'top-right',template:standardTitleBlock()});activeIndex=draft.additionalTitleBlocks.length;paint();inspector();}));
-   if(activeIndex)host.append(button('Remove title block','delete',()=>{draft.additionalTitleBlocks.splice(activeIndex-1,1);activeIndex=0;paint();inspector();}));
+   const instances=document.createElement('div');instances.className='drawing-decoration-actions';
+   instances.append(button('Add title block','plus',()=>{(draft.additionalTitleBlocks??=[]).push({id:uid('title-block'),visible:true,title:'',number:'',revision:'',anchor:'top-right',template:standardTitleBlock()});activeIndex=draft.additionalTitleBlocks.length;paint();inspector();}),
+    button('Delete title block','delete',()=>{
+     if(activeIndex)draft.additionalTitleBlocks.splice(activeIndex-1,1);
+     else draft.titleBlock=draft.additionalTitleBlocks?.shift()??{visible:false,title:'',number:'',revision:''};
+     activeIndex=0;paint();inspector();
+    }));
+   host.append(instances);
    function place(key,value){block().template??=standardTitleBlock();block()[key]=value;paint();}
    choiceField('Anchor',BLOCK_ANCHORS.map(key=>[key,key.replace('-',' ')]),block().anchor??'bottom-right',value=>place('anchor',value));
    choiceField('Rotation',[0,90,180,270].map(n=>[String(n),n+'°']),String(block().rotationDeg??0),value=>place('rotationDeg',Number(value)));
@@ -109,14 +159,18 @@ export function drawingTitleBlock({document,canvas,host,sheet,sheets,geometry,so
   editing=true;mode='select';anchors=[];
   template().sketchData=templateSketchData(template());paint();
   const id=template().sketchId??=uid('paper-sketch');
-  const editBar=document.createElement('div');editBar.className='sheet-template-edit-bar';canvas.before(editBar);
-  const label=document.createElement('strong');label.textContent=frameTarget?'Editing frame sketch':'Editing title block sketch';editBar.append(label,button('Finish template',null,()=>sketch().close()));
-  if(!frameTarget)editBar.append(button('Template name','edit',()=>{
-   host.replaceChildren();drawingFields(document,host,notice).field('Template name',template().name,value=>{template().name=value;});host.append(button('Done',null,()=>sketch().refreshInspector()));
-  }));
+  const editBar=editContextBar(document,{nameId:'sheet-template-heading',supportId:'sheet-template-support',
+   actions:[{id:'finish-sheet-template',label:'Finish template',onClick:()=>sketch().close().catch(error=>notice(error.message))}]});
+  editBar.firstChild.textContent=frameTarget?'Editing frame sketch':'Editing title block sketch';
+  editBar.querySelector('span').textContent=template().name;
+  canvas.before(editBar);
   const activeSheet=()=>{const view=virtual();return {...view,features:[...view.features,{id,viewId:'title-block-view',type:'sketch',sketchData:template().sketchData,references:[]}]};};
   await sketch().openDraft({
     sheet:activeSheet,geometry:()=>virtual(),
+    editName:container=>drawingFields(document,container,notice).field('Template name',template().name,value=>{
+     if(!value.trim())throw Error('Enter a template name.');
+     template().name=value.trim();editBar.querySelector('span').textContent=template().name;
+    }),
     change:async input=>{
      const result=await preview({sketchId:id,data:template().sketchData,command:input.command,inputs:input.inputs});
      template().sketchData=result.data;template().items=templateSketchItems(result.data.entities);paint();return result;

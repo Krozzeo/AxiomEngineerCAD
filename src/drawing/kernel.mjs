@@ -18,7 +18,7 @@ import {renderSheets} from './vector.mjs';
 
 const projectionCache=new Map();
 // HLR runs on the placed exact B-Rep compound, never on display triangles.
-export async function buildDrawingSheets(value,{geometryOnly=false}={}){
+export async function buildDrawingSheets(value,{geometryOnly=false,drawingId,sheetId}={}){
  await initializeKernel();const owned=new Set(),placed=[],sourceEdges=[],chamfers=new Map(),cache=new Map(),keep=s=>{owned.add(s);return s;};
  const visit=async node=>{
   const source=node.sourceSnapshot?documentFromSnapshot(node.sourceSnapshot):value,part=definitionContent(source,node.definitionId,{local:true}),key=hash(part);
@@ -28,7 +28,7 @@ export async function buildDrawingSheets(value,{geometryOnly=false}={}){
   for(const child of node.children)await visit(child);
  };
  try{
-  const drawings=value.native.graph.drawings.filter(d=>d.profile===PROFILE),views=drawings.flatMap(d=>d.sheets.flatMap(s=>s.views)),geometryHash=hash({...value.native.graph,drawings:[],drawingPreferences:undefined}),viewIndex=new Map(views.map(v=>[v.id,v])),recipe=view=>[view.orientation,view.direction,view.right,view.section&&[view.section.pointMm,view.section.normal2D,view.section.side,view.section.reference,view.section.showBackground],view.detail&&[view.detail.kind,view.detail.a,view.detail.b,view.detail.reference,!!view.detail.preserveCurves],view.processInterferingSolids,...(view.parentViewId&&viewIndex.has(view.parentViewId)?[recipe(viewIndex.get(view.parentViewId))]:[])],projectionKey=view=>geometryHash+JSON.stringify(recipe(view)),hasViews=views.some(v=>!projectionCache.has(projectionKey(v)));
+  const drawings=value.native.graph.drawings.filter(d=>d.profile===PROFILE&&(!drawingId||d.id===drawingId)).map(d=>({...d,sheets:d.sheets.filter(s=>!sheetId||s.id===sheetId)})),views=drawings.flatMap(d=>d.sheets.flatMap(s=>s.views)),geometryHash=hash({...value.native.graph,drawings:[],drawingPreferences:undefined}),viewIndex=new Map(views.map(v=>[v.id,v])),recipe=view=>[view.orientation,view.direction,view.right,view.section&&[view.section.pointMm,view.section.normal2D,view.section.side,view.section.reference,view.section.showBackground],view.detail&&[view.detail.kind,view.detail.a,view.detail.b,view.detail.reference,!!view.detail.preserveCurves],view.processInterferingSolids,...(view.parentViewId&&viewIndex.has(view.parentViewId)?[recipe(viewIndex.get(view.parentViewId))]:[])],projectionKey=view=>geometryHash+JSON.stringify(recipe(view)),hasViews=views.some(v=>!projectionCache.has(projectionKey(v)));
   if(hasViews)await visit(componentTree(value));
   check(!hasViews||placed.length,'InvalidGeometry','Insert a view of a model containing a solid.');
   const compound=placed.length?keep(cad.makeCompound(placed)):null;let merged=null;const shapeFor=view=>{if(!view.processInterferingSolids||placed.length<2)return compound;if(!merged){merged=keep(placed[0].clone());for(const next of placed.slice(1))merged=keep(merged.fuse(next));}return merged;};const projections=new Map(),sheets=[];

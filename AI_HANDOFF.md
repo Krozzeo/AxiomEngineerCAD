@@ -1,4 +1,8 @@
-## Current work on drawing quality
+## 0.5.7 drawing work and Sheet
+
+Read [Drawing work and sheet templates](docs/DRAWING_RECOVERY_057.md) and [Milestone installation delivery](docs/MILESTONE_DELIVERY.md). The last verified public version is 0.5.6. Use the registered Drawing browser scenarios and `tests/drawing-work-recovery.test.mjs` for focused checks.
+
+## Earlier work on drawing quality
 
 See [Drawing quality and pilot](docs/DRAWING_QUALITY.md). The latest local fix covers the first drawing on a multi-extrusion part, isolated and oblique planar faces with exact side-view evidence, overly large stateless requests, and repeated repair attempts without progress. The original reported model reproduced the two audit blockers in a local read-only run and passed recomposition with both faces dimensioned. The assistant's provider and browser checks use scripted responses. User files and the installed release remain untouched.
 

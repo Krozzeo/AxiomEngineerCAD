@@ -52,7 +52,7 @@ function structuralIssues(sheet,purpose,value){
 
 export async function exactDrawingAudit(value,options={},prepared={}){
   check(value.native?.graph,'UnsupportedCapability','Open a native CAD model before auditing its drawings.');
-  const proof=prepared.proof??await buildDrawingSheets(value);
+  const proof=prepared.proof??await buildDrawingSheets(value,{drawingId:options.drawingId});
   const sheets=scopeSheets(proof.sheets,options);
   check(!(options.drawingId||options.sheetId)||sheets.length,'LostReference','The requested drawing sheet is missing.');
   const model=prepared.model??(sheets.length?await inspectManufacturingModel(value):null);

@@ -169,7 +169,7 @@ export function mountServices({document,dock,menu,header,assistant,apiPanel}){
     if(!request||handlingVisual===request.id)return;handlingVisual=request.id;
     try{
       if(request.documentId!==window.engineerWorkspace?.activeDocumentId&&request.documentId!==window.engineerComponents.source()?.documentId)throw Error('The active document changed.');
-      if(request.proposalId){const current=window.engineerViewport.proof;if(current?.proposalId!==request.proposalId||current?.proposalRevision!==request.proposalRevision||request.printPage&&!current.drawing?.pdfBase64)await presentBranch(request.proposalId);if(aiState?.liveProposal?.id!==request.proposalId&&aiState?.proposal!==request.proposalId){await presentBranch(null);setPreview(null);return;}setPreview(request.proposalId);}
+      if(request.proposalId){const current=window.engineerViewport.proof;if(request.printPage){if(current?.proposalId!==request.proposalId||current?.proposalRevision!==request.proposalRevision||current?.drawingId!==request.drawingId||!current.drawing?.pdfBase64)await window.engineerViewport.switchProposal(request.proposalId,true,request.drawingId);}else if(current?.proposalId!==request.proposalId||current?.proposalRevision!==request.proposalRevision)await presentBranch(request.proposalId);if(aiState?.liveProposal?.id!==request.proposalId&&aiState?.proposal!==request.proposalId){await presentBranch(null);setPreview(null);return;}setPreview(request.proposalId);}
       if(request.panel!=='application')dock.openPanel(request.panel==='manager'?'history':request.panel);
       if(request.panel==='drawing')await window.engineerDrawings.open(request.drawingId);
       await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
