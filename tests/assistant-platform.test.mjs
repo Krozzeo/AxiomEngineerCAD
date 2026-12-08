@@ -15,7 +15,7 @@ test('Platform assistant plans, builds an isolated CAD branch and keeps Apply hu
   const mutation={type:'function_call',call_id:'reconstruct',name:'cad_command',arguments:JSON.stringify({name:'cad.drawing.reconstruct.v1',inputJson:'{}'})};
   const answer={type:'message',role:'assistant',content:[{type:'output_text',text:'The candidate is ready.'}]};
   const provider={id:'openai',key:'synthetic-test-only',config:{},async request(path,{body}){
-    assert.equal(path,'/responses');assert.equal(body.model,'gpt-5.6-luna');assert.equal(body.reasoning.effort,'medium');assert.equal(body.store,false);
+    assert.ok(body.instructions.includes('Drawing quality workflow'));assert.ok(body.instructions.includes('current exported PDF'));assert.equal(path,'/responses');assert.equal(body.model,'gpt-5.6-luna');assert.equal(body.reasoning.effort,'medium');assert.equal(body.store,false);
     if(requests===2)assert.ok(body.input.some(item=>item.type==='function_call_output'&&item.output.includes('reprojection')));
     return {status:'completed',usage:{total_tokens:10},output:[([plan,mutation,answer])[requests++]]};
   }};

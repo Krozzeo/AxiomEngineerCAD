@@ -8,7 +8,7 @@ const points={
  spline:[['a','A · endpoint'],['control1','C1 · control'],['handle-a','Start tangent'],['control2','C2 · control'],['handle-b','End tangent'],['b','B · endpoint']],
  'equation-curve':[['a','Start'],['b','End']]
 };
-export function createSketchManager({getState,select,hover,remove,construction,editOperation}){
+export function createSketchManager({getState,select,hover,remove,removeOperation,construction,editOperation}){
  const tabs=document.querySelector('.wb-tree-tabs'),source=document.getElementById('wb-tree-items'),tab=document.createElement('button'),tree=document.createElement('div');
  const expanded=new Set(),menu=document.createElement('div');
  let key='',activeId=null;
@@ -78,7 +78,9 @@ export function createSketchManager({getState,select,hover,remove,construction,e
     row.className='sketch-tree-item';node.type='button';node.className='sketch-tree-node';node.role='treeitem';
     node.dataset.sketchOperation=operation.id;node.textContent=operation.name;row.append(node);
     const edit=()=>safely(()=>editOperation(operation));
-    node.ondblclick=edit;node.oncontextmenu=event=>popup(event,[['Edit','edit',edit]]);
+    const chooseOperation=()=>select({kind:'operation',operationId:operation.id,refs:entities.map(e=>({entityId:e.id,role:e.type==='point'?'point':'entity'}))});
+    node.onclick=event=>{if(event.detail<2)chooseOperation();};node.ondblclick=edit;
+    node.oncontextmenu=event=>{chooseOperation();popup(event,[['Edit','edit',edit],['Delete','delete',()=>removeOperation(operation.id)]]);};
     node.onpointerenter=()=>hover({kind:'components',refs:entities.map(e=>selection(e,e.type==='point'?'point':'entity'))});
     node.onpointerleave=()=>hover(null);
     for(const entity of entities)children.append(entityRow(entity,state.allItems.indexOf(entity),operation.id));
@@ -91,6 +93,7 @@ export function createSketchManager({getState,select,hover,remove,construction,e
    tree.append(group);
   }
   const s=state.selected,refs=s?.kind==='components'?s.refs:s?[s]:[];
+  for(const node of tree.querySelectorAll('[data-sketch-operation]'))node.setAttribute('aria-selected',String(s?.kind==='operation'&&s.operationId===node.dataset.sketchOperation));
   for(const node of tree.querySelectorAll('[data-sketch-select]')){
    const ref=JSON.parse(node.dataset.sketchSelect);
    node.setAttribute('aria-selected',String(refs.some(r=>r.entityId===ref.entityId&&r.role===ref.role)));
