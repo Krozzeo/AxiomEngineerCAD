@@ -40,7 +40,8 @@ async function selectedGeometry(value,input,work,plan){
     const base=geometry.sheets[0].views.find(v=>v.id===target.baseViewId),original=plan.views.find(v=>v.id===target.baseViewId);
     const physical=target.featureIds.map(id=>model.features.find(f=>f.id===id)).filter(Boolean);
     if(!base||!physical.length)continue;
-    const world=physical[0].center,project=(w,axis)=>w.reduce((sum,x,i)=>sum+x*axis[i],0);
+    const axial=target.axisFeatureId&&model.features.find(f=>f.id===target.axisFeatureId);
+    const world=(axial??physical[0]).center,project=(w,axis)=>w.reduce((sum,x,i)=>sum+x*axis[i],0);
     // A secondary view can have a different roll after projection alignment.
     const pointMm=[base.frame.right,base.frame.up].map((a,i)=>project(world,a)-base.projectionOriginMm[i]);
     const worldNormal=original.frame.right.map((x,i)=>x*target.normal2D[0]+original.frame.up[i]*target.normal2D[1]);
@@ -48,7 +49,8 @@ async function selectedGeometry(value,input,work,plan){
     const label=nextViewLabel(sheet.views);
     const section=await sectionPreviewView(scratch,{baseViewId:base.id,viewId:viewId(id,'section-'+label),label,pointMm,normal2D,
       side:projection==='first-angle'?1:-1,originMm:[0,0],scale:[1,1]});
-    const circle=base.visible.find(e=>e.circle&&Math.abs(e.circle.radius-physical[0].radiusMm)<1e-5&&Math.hypot(...pointMm.map((x,i)=>x-e.circle.center[i]))<1e-5);
+    const circle=base.visible.find(e=>e.circle&&Math.abs(e.circle.radius-(axial??physical[0]).radiusMm)<1e-5&&Math.hypot(...pointMm.map((x,i)=>x-e.circle.center[i]))<1e-5);
+    if(axial)section.section.showScale=false;
     if(circle)section.section.reference={viewId:base.id,edgeId:circle.id,point:'center'};
     sheet.views.push(section);
   }
@@ -57,7 +59,8 @@ async function selectedGeometry(value,input,work,plan){
   function arrange(){
     const views=geometry.sheets[0].views,primary=views.find(v=>v.id===plan.primary.id);
     const first=defineDrawingDimensions(id,views,primary,model,value.native.graph,input);
-    const layouts=layoutOptions(value,input,sheet,views,primary,first.features);
+    const turned=plan.cutGroups.some(group=>group.axisFeatureId);
+    const layouts=layoutOptions(value,input,sheet,views,primary,first.features,{turned});
     check(layouts.length,'InvalidInput','The specified title block does not fit the requested sheet size or orientation.');
     return {sheet,views,primary,geometry,layouts,warnings};
   }
@@ -123,7 +126,7 @@ export async function planDrawingComposition(value,input={}){
 }
 function prepareLayout(value,input,work,geo,layout){
   const nativeViews=geo.sheet.views.map(v=>{
-    const placed={...v,originMm:layout.positions.get(v.id),scale:v.detail?v.scale:layout.scale};
+    const placed={...v,originMm:layout.positions.get(v.id),scale:v.detail?v.scale:layout.turned&&v.orientation==='isometric'&&layout.scale[0]>layout.scale[1]?[1,1]:layout.scale};
     if(v.section){
       const base=geo.views.find(view=>view.id===v.parentViewId);
       const lineLengthMm=base&&cutMarkerLengths(v.section,base,layout.scale);
@@ -144,7 +147,7 @@ function prepareLayout(value,input,work,geo,layout){
   const notes=workshopNotes(profile,sheet,material).map(note=>({...note,id:viewId(work.id,note.id)}));
   features.push(...notes);
   const resolved=features.map(f=>({...f,...annotationState(f,views,value.native.graph.parameters)}));
-  const repaired=repairDrawingPlacement({...sheet,views,features:resolved},geo.geometry.source,{movableIds:features.filter(f=>f.type==='dimension'||f.type==='note').map(f=>f.id)});
+  const repaired=repairDrawingPlacement({...sheet,views,features:resolved},geo.geometry.source,{avoidCrossings:true,movableIds:features.filter(f=>f.type==='dimension'||f.type==='note').map(f=>f.id)});
   const edits=new Map(repaired.positions.map(c=>[c.id,c.positionMm]));
   sheet.features=features.map(f=>edits.has(f.id)?{...f,positionMm:edits.get(f.id)}:f);
   return {sheet,warnings,blocking:repaired.audit.blockingCount,repaired:edits.size,layout};
@@ -155,6 +158,12 @@ export async function composeDrawing(value,input,{run=(_stage,compute)=>compute(
   check(plan,'InvalidInput','The chosen alternative is unavailable for the specified primary view and constraints.');
   const geo=await run('chosen-projections',()=>selectedGeometry(value,input,work,plan));
   const first=geo.layouts[0],shortlist=[first],keys=new Set([first.format+first.width+first.scale.join('/')]);
+  const score=layout=>layout.score-(layout.turned?layout.overflow*1000:0);
+  if(first.turned&&!input.format){
+    const compact=geo.layouts.find(layout=>layout.width>layout.height&&layout.scale.join('/')===first.scale.join('/')&&
+      layout.width*layout.height<first.width*first.height);
+    if(compact&&compact!==first){shortlist.push(compact);keys.add(compact.format+compact.width+compact.scale.join('/'));}
+  }
   for(const layout of geo.layouts.slice(1)){
     const key=layout.format+layout.width+layout.scale.join('/');
     if(keys.has(key))continue;
@@ -164,8 +173,8 @@ export async function composeDrawing(value,input,{run=(_stage,compute)=>compute(
     let best;
     for(const layout of shortlist){
       const candidate=prepareLayout(value,input,work,geo,layout);
-      if(!best||candidate.blocking<best.blocking||candidate.blocking===best.blocking&&layout.score<best.layout.score)best=candidate;
-      if(!candidate.blocking&&layout.overflow<.01)break;
+      if(!best||candidate.blocking<best.blocking||candidate.blocking===best.blocking&&score(layout)<score(best.layout))best=candidate;
+      if(!layout.turned&&!candidate.blocking&&layout.overflow<.01)break;
     }
     return best;
   });
@@ -176,7 +185,7 @@ export async function composeDrawing(value,input,{run=(_stage,compute)=>compute(
     return {audit,page:proof.sheets.find(s=>s.drawingId===work.id&&s.id===best.sheet.id),vectorPageGenerated:proof.printAudit?.verifiedPdf===true};
   });
   const warnings=[...geo.warnings,...best.warnings];
-  const additionalSheet=best.layout.overflow>.01||best.blocking>0&&audit.issues.some(i=>['TextOverlap','StrokeThroughText','OutsidePrintFrame','ViewOverlap','TitleBlockOverlap','FillBehindText'].includes(i.code));
+  const additionalSheet=(!best.layout.turned&&best.layout.overflow>.01)||best.blocking>0&&audit.issues.some(i=>['TextOverlap','StrokeThroughText','OutsidePrintFrame','ViewOverlap','TitleBlockOverlap','FillBehindText'].includes(i.code));
   if(additionalSheet)warnings.push({code:'AdditionalSheetRequired',intent:'layout',message:'Dense or oversized content still needs another sheet. Preserve each section/detail parent with its annotations when splitting.'});
   const failures=audit.issues.filter(i=>i.severity==='error');
   const rows=page.features.filter(f=>f.type==='dimension');

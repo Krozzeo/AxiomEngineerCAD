@@ -70,14 +70,35 @@ function union(set,other){for(const v of other)set.add(v);}
 function gains(set,other){let n=0;for(const v of other)if(!set.has(v))n+=weight(v);return n;}
 export function rankCompositions(probes,model,input) {
   const views=probes.filter(v=>v.orientation!=='isometric'),iso=probes.find(v=>v.orientation==='isometric');
+  const turning=model.features.find(f=>f.id===model.turningFeatureId);
+  const ring=turning&&model.patterns?.find(p=>p.kind==='circular'&&Math.abs(dot(p.direction,turning.axis))>1-1e-7&&Math.abs(p.count*p.angleDeg-360)<1e-5);
   const info=new Map(views.map(v=>[v.id,viewInformation(v,model)]));
   const maxArea=Math.max(1,...views.map(area)),candidates=[];
   const signature=v=>new Set(v.visible.map(e=>JSON.stringify([e.sourceType,e.points[0].map(x=>+x.toFixed(4)),e.points.at(-1).map(x=>+x.toFixed(4)),e.circle?.radius])));
   for(const primary of views.filter(v=>!input.primaryView||v.orientation===input.primaryView)){
     const support=new Set(info.get(primary.id)),chosen=[primary];
     const add=v=>{if(v&&!chosen.includes(v)){chosen.push(v);union(support,info.get(v.id)??[]);}};
+    const radial=ring&&input.views===undefined&&input.sectionThroughCircles!==false&&Math.abs(dot(primary.frame.normal,turning.axis))>1-1e-7;
+    const targets=radial?ring.memberIds.flatMap(id=>{
+      const feature=model.features.find(f=>f.id===id),edge=feature&&circularWitnesses(feature,primary,model)[0]?.edge;
+      return edge?[{feature,edge}]:[];
+    }):[];
+    let axialCut=null;
+    if(radial&&targets.length===ring.count){
+      const center=projectPoint(turning.center,primary);
+      const cuts=targets.map(({edge})=>{
+        const tangent=unit(edge.circle.center.map((x,i)=>x-center[i])),normal2D=[-tangent[1],tangent[0]];
+        const members=targets.filter(t=>Math.abs(dot(t.edge.circle.center.map((x,i)=>x-center[i]),normal2D))<1e-5);
+        return {baseViewId:primary.id,pointMm:center,normal2D,featureIds:members.map(t=>t.feature.id),axisFeatureId:turning.id};
+      });
+      axialCut=cuts.sort((a,b)=>b.featureIds.length-a.featureIds.length||
+       Math.abs(b.normal2D[0])-Math.abs(a.normal2D[0]))[0];
+    }
     if(input.views!==undefined) {
       for(const name of input.views)add(probes.find(v=>v.orientation===name));
+    } else if(axialCut){
+      for(const fact of model.facts.filter(f=>f.kind==='plane-spacing'&&Math.abs(dot(f.axis,turning.axis))>1-1e-7))support.add(fact.id);
+      if(iso)add(iso);
     } else {
       while(true) {
         const ranked=views.filter(v=>!chosen.includes(v)).map(v=>({view:v,gain:gains(support,info.get(v.id))}))
@@ -94,11 +115,12 @@ export function rankCompositions(probes,model,input) {
       if(iso&&(model.features.some(f=>f.kind==='hole')||chosen.length>2||signature(primary).size>8))add(iso);
     }
     if(input.thicknessView)add(probes.find(v=>v.orientation===input.thicknessView));
-    const cutGroups=sectionsFor(chosen.filter(v=>v.orientation!=='isometric'),model,input.sectionThroughCircles);
+    const cutGroups=axialCut?[axialCut,...sectionsFor([primary],{...model,features:model.features.filter(f=>!ring.memberIds.includes(f.id))},input.sectionThroughCircles)]:
+     sectionsFor(chosen.filter(v=>v.orientation!=='isometric'),model,input.sectionThroughCircles);
     const primaryScore=[...info.get(primary.id)].reduce((n,f)=>n+weight(f),0);
     const score=[...support].reduce((n,f)=>n+weight(f),0)*15 + primaryScore*3 + area(primary)/maxArea*4
       + Math.min(1,primary.visible.length/(primary.visible.length+primary.hidden.length||1))*2
-      - chosen.length*1.5 - cutGroups.length - (primary.orientation==='custom'?.75:0);
+      - chosen.length*1.5 - cutGroups.length - (primary.orientation==='custom'?.75:0)+(axialCut?45:0);
     candidates.push({primary,views:chosen,cutGroups,score,support:[...support].sort()});
   }
   return candidates.sort((a,b)=>b.score-a.score||cube.indexOf(a.primary.orientation)-cube.indexOf(b.primary.orientation));

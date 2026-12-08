@@ -2,7 +2,7 @@ import {annotationState,referencePoint} from './features.mjs';
 import {viewPaper,paperBounds} from './style.mjs';
 import {circularWitnesses,conicalRimWitnesses,coneAngleWitnesses} from './manufacturing.mjs';
 import {viewId,stationAxis,projectPoint,dot,distance} from './composition-views.mjs';
-import {planarFaceWitnesses} from './planar-witnesses.mjs';
+import {planarFaceWitnesses,planarAngleWitness} from './planar-witnesses.mjs';
 
 const EPS=1e-5;
 const linearModes=['horizontal','vertical'];
@@ -104,8 +104,8 @@ export function defineDrawingDimensions(id,views,primary,model,graph,input){
     ranks.set(group,slot+1);features.push(actual);seen.set(k,actual);return actual;
   }
   const centerKeys=new Set();
-  function centerMark(view,edges,kind='individual'){
-    const references=edges.map(e=>ref(view,e,'center'));
+  function centerMark(view,edges,kind='individual',origin=null){
+    const references=[...(origin?[ref(view,origin,'center')]:[]),...edges.map(e=>ref(view,e,'center'))];
     const key=view.id+'-'+edges.map(e=>e.id).sort().join('/');
     if(centerKeys.has(key))return;
     const feature={id:viewId(id,'center-'+features.length),name:'Center marks',type:'centerline',viewId:view.id,
@@ -115,7 +115,7 @@ export function defineDrawingDimensions(id,views,primary,model,graph,input){
   for(const fact of model.facts.filter(f=>f.kind==='local-plane')){
     const choices=infoViews.map(view=>({view,pairs:planarFaceWitnesses(fact,view)})).filter(x=>x.pairs.length);
     const best=choices.sort((a,b)=>a.pairs.length-b.pairs.length)[0];
-    if(best)for(const pair of best.pairs)add('Local face location',pair.mode,best.view,pair.references,[fact.id]);
+    if(best){for(const pair of best.pairs)add('Local face location',pair.mode,best.view,pair.references,[fact.id]);const angle=planarAngleWitness(fact,best.view);if(angle)add('Local face angle','angle',best.view,angle,[fact.id],{angularType:'acute'});}
   }
   for(const fact of model.facts.filter(f=>f.kind==='plane-spacing')){
     const options=infoViews.filter(v=>!v.detail).map(v=>stationPair(v,fact,model)).filter(Boolean);
@@ -148,7 +148,8 @@ export function defineDrawingDimensions(id,views,primary,model,graph,input){
     const {view,nodes}=shared;
     const linear=group.kind==='linear',equalCircle=!linear&&Math.abs(group.angleDeg*nodes.length-360)<EPS;
     if(linear)nodes.sort((a,b)=>dot(a.f.center,group.direction)-dot(b.f.center,group.direction));
-    patternNodes.set(group.id,{view,nodes,linear});
+    else if(equalCircle&&model.turningFeatureId){const center=projectPoint(group.origin,view);const aligned=n=>Math.min(...n.edge.circle.center.map((x,i)=>Math.abs(x-center[i])));nodes.sort((a,b)=>aligned(a)-aligned(b));}
+    patternNodes.set(group.id,{view,nodes,linear,equalCircle});
     if(want('circular-diameters')){
       const type=members[0].termination,extra={pretext:nodes.length+'×',postext:(type==='through'?' THRU':'')+(equalCircle?' EQ SP 360°':'')};
       const enlarged=nodes.map(n=>circleBest(n.f,infoViews,model)).find(c=>c?.view.detail);
@@ -156,7 +157,10 @@ export function defineDrawingDimensions(id,views,primary,model,graph,input){
       add('Circular diameter','diametral',calloutView,[ref(calloutView,calloutEdge,'curve')],members.flatMap(f=>idsKnown(f,'diameter',...(type==='through'?['termination']:[]))),extra);
       nodes.forEach(n=>allocated.add(n.f.id));
     }
-    centerMark(view,nodes.map(n=>n.edge),linear?'linear':'circular');
+    const axisFeature=!linear&&model.features.find(f=>f.id===model.turningFeatureId);
+    const origin=axisFeature&&circularWitnesses(axisFeature,view,model).map(w=>w.edge).find(e=>
+      distance(e.circle.center,projectPoint(group.origin,view))<EPS);
+    centerMark(view,nodes.map(n=>n.edge),linear?'linear':origin?'circular-center':'circular',origin);
     if(linear&&want('circular-spacing')&&nodes.length>1){
       const axis=stationAxis(group.direction,view),mode=axis?linearModes[axis.index]:'distance';
       const repeat=graph.features.find(f=>f.id===group.sourceFeatureId)?.data?.repeat;
@@ -180,12 +184,12 @@ export function defineDrawingDimensions(id,views,primary,model,graph,input){
     }
   }
   const locationDone=new Set();
-  if(want('circular-locations'))for(const {nodes,view,linear} of patternNodes.values()){
+  if(want('circular-locations'))for(const {nodes,view,linear,equalCircle} of patternNodes.values()){
     locate(nodes[0].f,view,nodes[0].edge,true);
     // A tilted step is only located by center pitch if its direction is otherwise constrained.
     const segment=nodes.at(-1).edge.circle.center.map((a,i)=>a-nodes[0].edge.circle.center[i]);
     if(linear&&segment.some(x=>Math.abs(x)<EPS)&&want('circular-spacing'))nodes.forEach(n=>locationDone.add(n.f.id));
-    else locationDone.add(nodes[0].f.id);
+    else if(equalCircle&&model.turningFeatureId)nodes.forEach(n=>locationDone.add(n.f.id));else locationDone.add(nodes[0].f.id);
   }
   for(const f of model.features.filter(circular)){
     const candidate=circularViews.get(f.id);if(!candidate)continue;
@@ -204,10 +208,20 @@ export function defineDrawingDimensions(id,views,primary,model,graph,input){
     }
     if(isHole&&!allocated.has(f.id))centerMark(view,[edge]);
   }
+  const groupedDepths=new Set();
   for(const f of model.features.filter(circular)){
+    if(groupedDepths.has(f.id))continue;
     if(!want('thickness','hole-depths')||!['blind','stepped'].includes(f.termination)&&!['boss','cylindrical-step'].includes(f.kind))continue;
     const opts=infoViews.map(v=>depthPair(v,f)).filter(Boolean).sort((a,b)=>a.score-b.score);
-    if(opts.length){const p=opts[0];add(f.kind==='hole'?(f.ends.some(end=>end.kind==='drill-point')?'Full-diameter bore depth':'Hole depth'):'Axial length',p.mode,p.view,p.refs,idsKnown(f,'depth','length','termination','axial-length'));}
+    if(opts.length){
+      const p=opts[0],pattern=patterns.find(p=>p.kind==='circular'&&p.memberIds.includes(f.id));
+      const members=pattern&&model.turningFeatureId&&f.termination==='blind'?pattern.memberIds.map(id=>model.features.find(other=>other.id===id)):[];
+      const group=members.length&&members.every(other=>other?.termination===f.termination&&Math.abs(other.lengthMm-f.lengthMm)<EPS);
+      const facts=group?members.flatMap(other=>idsKnown(other,'depth','termination')):idsKnown(f,'depth','length','termination','axial-length');
+      add(f.kind==='hole'?(f.ends.some(end=>end.kind==='drill-point')?'Full-diameter bore depth':'Hole depth'):'Axial length',
+        p.mode,p.view,p.refs,facts,group?{postext:' (×'+members.length+')'}:{});
+      if(group)members.forEach(other=>groupedDepths.add(other.id));
+    }
   }
   for(const cone of model.features.filter(f=>f.kind==='cone')){
     if(want('circular-diameters'))for(const [i,end] of cone.ends.entries()){

@@ -1,5 +1,5 @@
 import {editorDocument as document} from './editor-document.mjs';
-export function createSelectionMenu({canvas,menu,candidates,select,hover,status,newSketch,hideSource,enabled}){
+export function createSelectionMenu({canvas,menu,candidates,select,hover,status,newSketch,hideSource,enabled,attachContext=true}){
  let table=null,epoch=0;
  function close(){const wasOpen=!menu.hidden||!!table;menu.hidden=true;table?.remove();table=null;if(wasOpen)hover(null);epoch++;}
  function locate(node,event){const owner=event.target.ownerDocument;if(node.ownerDocument!==owner)owner.body.append(node);const view=owner.defaultView;Object.assign(node.style,{left:Math.max(4,Math.min(event.clientX,view.innerWidth-360))+'px',top:Math.max(4,Math.min(event.clientY,view.innerHeight-340))+'px'});}
@@ -8,7 +8,7 @@ export function createSelectionMenu({canvas,menu,candidates,select,hover,status,
   for(const item of entries){const row=body.insertRow();row.tabIndex=0;row.setAttribute('role','option');row.insertCell().textContent=item.type;row.insertCell().textContent=item.label;row.onpointerenter=()=>hover(item);row.onpointerleave=()=>hover(null);const choose=async()=>{try{await select(item);close();}catch(error){status(error.message);}};row.onclick=choose;row.onkeydown=e=>{if(e.key==='Enter')choose();};}
   if(!entries.length){const cell=body.insertRow().insertCell();cell.colSpan=2;cell.textContent='No selectable entities here.';}event.target.ownerDocument.body.append(table);
  }
- canvas.parentElement.addEventListener('contextmenu',async event=>{
+ if(attachContext)canvas.parentElement.addEventListener('contextmenu',async event=>{
   if(!enabled())return;event.preventDefault();event.stopPropagation();close();const current=epoch;const hit=candidates(event)[0];if(hit){try{await select(hit);}catch(error){status(error.message);return;}if(current!==epoch)return;}menu.replaceChildren();const another=document.createElement('button');another.type='button';another.textContent='Select another...';another.setAttribute('role','menuitem');another.onclick=()=>showChoices(event);menu.append(another);
   const hide=hideSource(event);
   if(hide){
@@ -22,5 +22,5 @@ export function createSelectionMenu({canvas,menu,candidates,select,hover,status,
  });
  document.addEventListener('pointerdown',event=>{if((!menu.hidden||table)&&!menu.contains(event.target)&&!table?.contains(event.target))close();},true);
  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&(table||!menu.hidden)){event.preventDefault();event.stopPropagation();close();}});
- return {close};
+ return {close,showChoices};
 }

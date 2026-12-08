@@ -10,7 +10,7 @@ const reference=(view,witness)=>({viewId:view.id,edgeId:witness.edge.id,point:wi
 // A plane seen edge-on is defined by its physical station, or the coordinates of
 // two distinct stations in the oblique case. Require visible exact endpoints.
 export function planarFaceWitnesses(fact,view){
-  if(view.detail||view.section||Math.abs(dot(fact.normal,view.frame.normal))>tolerance)return [];
+  if(view.detail||Math.abs(dot(fact.normal,view.frame.normal))>tolerance)return [];
   const axis=[dot(fact.normal,view.frame.right),dot(fact.normal,view.frame.up)];
   const tangent=[-axis[1],axis[0]],projected=fact.vertices.map(point=>project(point,view));
   projected.sort((a,b)=>dot(a,tangent)-dot(b,tangent));
@@ -34,4 +34,19 @@ export function planarFaceWitnesses(fact,view){
   anchors.sort((x,y)=>x.pairs.length-y.pairs.length||
     distance(x.anchor.position,a.position)-distance(y.anchor.position,a.position));
   return anchors[0]?.pairs??[];
+}
+
+export function planarAngleWitness(fact,view){
+  if(!view.section||!planarFaceWitnesses(fact,view).length)return null;
+  const axis=[dot(fact.normal,view.frame.right),dot(fact.normal,view.frame.up)];
+  if(axis.some(x=>Math.abs(x)<tolerance))return null;
+  const station=dot(project(fact.vertices[0],view),axis);
+  const lines=view.visible.filter(edge=>edge.sourceType==='LINE');
+  const slope=lines.find(edge=>edge.points.every(point=>Math.abs(dot(point,axis)-station)<tolerance));
+  if(!slope)return null;
+  const [a,b]=[slope.points[0],slope.points.at(-1)];
+  const straight=lines.filter(edge=>edge!==slope&&Math.abs(edge.points[0][1]-edge.points.at(-1)[1])<tolerance)
+   .sort((x,y)=>Math.min(...x.points.map(p=>Math.min(distance(p,a),distance(p,b))))-
+     Math.min(...y.points.map(p=>Math.min(distance(p,a),distance(p,b)))))[0];
+  return straight?[reference(view,{edge:slope,point:'curve'}),reference(view,{edge:straight,point:'curve'})]:null;
 }

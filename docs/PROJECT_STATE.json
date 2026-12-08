@@ -8,15 +8,15 @@
   },
   "milestone": {
     "current": "E5.M4 drawing quality agent and title blocks follow-up",
-    "status": "0.5.8 uses the Model sketch workbench for sheet templates and reconciles rejected repairs against the latest drawing audit.",
+    "status": "0.5.9 extends drawing annotation selection, sheet template editing, and geometry-driven composition.",
     "next": "Validate and publish the experimental installation through Axiom Platform."
   },
   "lastDelivered": {
-    "version": "0.5.7",
-    "commit": "dd567895caebd1a9a5ac4cdced4686b6f008a9ff",
+    "version": "0.5.8",
+    "commit": "6a5b42e5233c6513007d2d6170c4704148873160",
     "pullRequest": 37,
-    "releaseUrl": "https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/experimental-pr-37-dd567895caebd1a9a5ac4cdced4686b6f008a9ff",
-    "acceptanceRun": 47732711848,
+    "releaseUrl": "https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/experimental-pr-37-6a5b42e5233c6513007d2d6170c4704148873160",
+    "acceptanceRun": 47874747786,
     "verification": "Exact-head acceptance and public Platform 0.1.14 discovery, installation, activation and launch verified."
   },
   "constraints": [
@@ -30,12 +30,12 @@
     "implementation": "IMPLEMENTATION_STATUS.md",
     "handoff": "AI_HANDOFF.md",
     "architecture": "docs/architecture/ADR_REGISTER.md",
-    "currentCadScope": "docs/SHEET_SKETCH_058.md",
+    "currentCadScope": "docs/DRAWING_ANNOTATIONS_059.md",
     "deliveryGate": "docs/MILESTONE_DELIVERY.md",
     "verification": "docs/VERIFICATION.md"
   },
   "candidate": {
-    "version": "0.5.8",
+    "version": "0.5.9",
     "branch": "engineer/e5-drawing-quality",
     "status": "Experimental candidate pending exact-head acceptance and publication."
   },

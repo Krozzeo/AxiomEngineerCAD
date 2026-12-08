@@ -421,6 +421,12 @@ export function auditManufacturingCoverage(model,computedSheets){
   set(pattern.id+':count',ids);
   const angular=angularPitchEvidence(pattern,records,rows,features,model);
   if(angular)set(pattern.id+':angular-pitch',angular.ids,true);
+  const members=pattern.memberIds.map(id=>features.get(id));
+  if(pattern.kind==='circular'&&members.every(f=>f?.termination==='blind'&&near(f.lengthMm,members[0].lengthMm))){
+   const grouped=records.filter(r=>Number(r.annotation.postext?.match(/\(\s*[×x]\s*(\d+)\s*\)/i)?.[1])===pattern.count&&
+    members.some(f=>depthWitness(r,f))).map(r=>r.annotation.id);
+   for(const f of members){set(f.id+':depth',grouped,true);set(f.id+':termination',grouped,true);}
+  }
   const pitch=records.filter(r=>matchesPitch(pattern,r,features,model)).map(r=>r.annotation.id);
   set(pattern.id+':pitch',pitch);
   for(const id of pattern.memberIds){

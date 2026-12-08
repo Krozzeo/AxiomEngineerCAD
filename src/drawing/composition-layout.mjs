@@ -33,17 +33,22 @@ function dimensionAllowance(features,view) {
   const leaders=dims.length-horiz-vert;
   return {x:12+Math.min(vert,8)*5+(leaders?12:0),y:12+Math.min(horiz,8)*5+(leaders?6:0)};
 }
-function extents(views,features,ratio) {
+function extents(views,features,ratio,turned) {
   return new Map(views.map(v=>{
-    const a=dimensionAllowance(features,v),k=v.detail?v.scale[0]/v.scale[1]:ratio;
+    const a=dimensionAllowance(features,v),k=v.detail?v.scale[0]/v.scale[1]:turned&&v.orientation==='isometric'?Math.min(ratio,1):ratio;
     return [v.id,{w:(v.bounds[2]-v.bounds[0])*k+2*a.x,h:(v.bounds[3]-v.bounds[1])*k+2*a.y+(v.section||v.detail?8:0)}];
   }));
 }
-function placeCells(views,primary,projection,aspect,sizes) {
+function placeCells(views,primary,projection,aspect,sizes,turned) {
   const cells=new Map(),used=new Set();
   const key=(x,y)=>x+','+y;
   const assign=(v,pos)=>{cells.set(v.id,pos);used.add(key(...pos));};
   assign(primary,[0,0]);
+  if(turned){
+    const section=views.find(v=>v.section&&v.parentViewId===primary.id),iso=views.find(v=>v.orientation==='isometric');
+    if(section)assign(section,[1,0]);
+    if(iso)assign(iso,[0,-1]);
+  }
   for(const v of views){
     if(v.id===primary.id||v.section||v.detail||v.orientation==='isometric')continue;
     const cell=cellFor(v,primary,projection);
@@ -69,9 +74,9 @@ function placeCells(views,primary,projection,aspect,sizes) {
   }
   return cells;
 }
-function planGrid(views,primary,projection,ratio,region,features) {
+function planGrid(views,primary,projection,ratio,region,features,turned) {
   const [left,bottom,right,top]=region,w=right-left,h=top-bottom;
-  const sizes=extents(views,features,ratio),cells=placeCells(views,primary,projection,w/h,sizes);
+  const sizes=extents(views,features,ratio,turned),cells=placeCells(views,primary,projection,w/h,sizes,turned);
   const widths=new Map(),heights=new Map();
   for(const [id,[x,y]] of cells) {
     const s=sizes.get(id);widths.set(x,Math.max(widths.get(x)??0,s.w));heights.set(y,Math.max(heights.get(y)??0,s.h));
@@ -109,12 +114,12 @@ function scaleOptions(input,longest,largest) {
   const near=sorted.filter(([a,b])=>a/b<=usefulMax*1.01&&a/b>=Math.min(1,usefulMax)*.012);
   return near.length?near:[sorted.at(-1)];
 }
-export function layoutOptions(value,input,sheet,views,primary,features) {
+export function layoutOptions(value,input,sheet,views,primary,features,{turned=false}={}) {
   const formats=input.format?[input.format]:Object.keys(FORMATS);
   const orientations=input.pageOrientation?[input.pageOrientation]:['landscape','portrait'];
   const longest=Math.max(.001,primary.bounds[2]-primary.bounds[0],primary.bounds[3]-primary.bounds[1]);
   const smallestCircle=Math.min(Infinity,...primary.visible.filter(e=>e.circle?.full).map(e=>2*e.circle.radius));
-  const target=Math.min(170,Math.max(54,45+features.length*2));
+  const target=Math.min(170,Math.max(turned?108:54,45+features.length*2));
   const options=[];
   for(const format of formats)for(const orientation of orientations){
     const dims=FORMATS[format],width=orientation==='landscape'?dims[1]:dims[0],height=orientation==='landscape'?dims[0]:dims[1];
@@ -127,7 +132,7 @@ export function layoutOptions(value,input,sheet,views,primary,features) {
       if(block&&block[0]>50)regions.push([13,13,block[0]-5,height-13]);
       const ratio=scale[0]/scale[1],length=longest*ratio;
       for(const region of regions.filter(r=>r[2]>r[0]&&r[3]>r[1])){
-        const layout=planGrid(views,primary,sheet.projection,ratio,region,features);
+        const layout=planGrid(views,primary,sheet.projection,ratio,region,features,turned);
         if(block&&region===regions[0]&&[...layout.positions].some(([id,[x,y]])=>{
           const size=layout.sizes.get(id);
           return x+size.w/2>block[0]-3&&y-size.h/2<block[3]+3;
@@ -135,8 +140,8 @@ export function layoutOptions(value,input,sheet,views,primary,features) {
         const insufficient=Math.max(0,Math.log(target/length));
         const fineDetail=Math.max(0,4-smallestCircle*ratio);
         const score=layout.overflow*1000+9*insufficient+fineDetail*2+Math.max(0,Math.log(length/target))*2+
-          Math.log(width*height/(210*297))*2+.3*Math.log(Math.max(1,layout.slack));
-        options.push({score,positions:layout.positions,overflow:layout.overflow,scale,format,width,height,titleBlock:trial.titleBlock});
+          Math.log(width*height/(210*297))*2+.3*Math.log(Math.max(1,layout.slack))+(turned&&orientation==='portrait'?2:0);
+        options.push({score,positions:layout.positions,overflow:layout.overflow,scale,format,width,height,turned,titleBlock:trial.titleBlock});
       }
     }
   }

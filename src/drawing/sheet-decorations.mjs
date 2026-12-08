@@ -20,13 +20,14 @@ export function blockPlacement(sheet,block){
   const rotationDeg=block.rotationDeg??0,anchor=block.anchor??'bottom-right';
   const width=block.template?.widthMm??180,height=block.template?.heightMm??30;
   const rotate=([x,y])=>rotationDeg===90?[-y,x]:rotationDeg===180?[-x,-y]:rotationDeg===270?[y,-x]:[x,y];
-  const corners=[[0,0],[width,0],[0,height],[width,height]].map(rotate);
+  const geometry=block.template?.autoBounds?block.template.items.flatMap(item=>item.points):[];
+  const corners=(geometry.length?geometry:[[0,0],[width,0],[0,height],[width,height]]).map(rotate);
   const minima=[0,1].map(i=>Math.min(...corners.map(p=>p[i])));
   const extents=minima.map((lo,i)=>Math.max(...corners.map(p=>p[i]))-lo);
   const [left,bottom,right,top]=sheetPrintFrame(sheet);
   const inset=sheet.frame?.preset&&sheet.frame.preset!=='standard'?.5:0;
   const x=anchor.endsWith('left')?left+inset:anchor.endsWith('right')?right-extents[0]-inset:(left+right-extents[0])/2;
   const y=anchor.startsWith('bottom')?bottom+inset:anchor.startsWith('top')?top-extents[1]-inset:(bottom+top-extents[1])/2;
-  return {view:{scale:[1,1],originMm:[x-minima[0],y-minima[1]],rotationDeg},bounds:[x,y,x+extents[0],y+extents[1]]};
+  return {view:{scale:[1,1],originMm:block.fixedOriginMm??[x-minima[0],y-minima[1]],rotationDeg},bounds:[x,y,x+extents[0],y+extents[1]]};
 }
 

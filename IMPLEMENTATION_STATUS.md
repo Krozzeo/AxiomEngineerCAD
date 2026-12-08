@@ -1,3 +1,7 @@
+## Drawing annotations and composition in 0.5.9
+
+See [drawing annotations, sheet templates and composition](docs/DRAWING_ANNOTATIONS_059.md). 0.5.8 passed exact-head acceptance and public Platform installation. 0.5.9 requires its own acceptance and installation evidence.
+
 ## Sheet sketch and drawing-assistant recovery in 0.5.8
 
 See [Sheet sketch and drawing-assistant recovery](docs/SHEET_SKETCH_058.md) for shared editor behavior, current audit rules and focused coverage.

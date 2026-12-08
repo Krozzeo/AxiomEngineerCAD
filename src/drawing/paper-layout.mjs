@@ -47,9 +47,24 @@ function positions(feature,view,sheet) {
   return candidates;
 }
 
-function inkCost(sheet,ink,source,id) {
+function inkCost(sheet,ink,source,id,view,original) {
   const result=auditPrintedSheet(sheet,ink,source,{focusId:id,issueLimit:0});
-  return result.blockingCount*20+(result.issueCount-result.blockingCount);
+  const [left,bottom,right,top]=view?paperBounds(view):[];
+  let cost=result.blockingCount*100+(result.issueCount-result.blockingCount)*4;
+  for(const item of ink.filter(x=>x.id===id)){
+    const [x,y]=item.box;
+    if(view&&item.kind==='text'&&x<right+2&&item.box[2]>left-2&&y<top+2&&item.box[3]>bottom-2)cost+=10;
+    if(item.kind!=='stroke')continue;
+    for(const other of ink){
+      if(other.id===id||other.kind!=='stroke'||!nearby(item.box,other.box))continue;
+      const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+      if(item.points.slice(1).some((b,i)=>other.points.slice(1).some((d,j)=>{
+        const a=item.points[i],c=other.points[j];
+        return cross(a,b,c)*cross(a,b,d)<-1e-8&&cross(c,d,a)*cross(c,d,b)<-1e-8;
+      })))cost+=other.type==='view'?1.5:2;
+    }
+  }
+  return cost+(original??0)*.025;
 }
 
 // Optimize labels on the exact same primitive emitter used for the exported document.
@@ -64,7 +79,7 @@ export function repairDrawingPlacement(sheet,source={},options={}) {
   }).ink;
   for(let pass=0;pass<3;pass++){
     const initial=auditPrintedSheet(sheet,scene,source);
-    const ids=new Set(initial.issues.flatMap(issue=>issue.objectIds).filter(id=>movable.has(id)));
+    const ids=options.avoidCrossings?movable:new Set(initial.issues.flatMap(issue=>issue.objectIds).filter(id=>movable.has(id)));
     if(!ids.size)break;
     let improved=false;
     for(const id of ids) {
@@ -72,16 +87,17 @@ export function repairDrawingPlacement(sheet,source={},options={}) {
       if(!feature||!['dimension','note','balloon'].includes(feature.type))continue;
       const current=scene.filter(x=>x.id===id),fixed=scene.filter(x=>x.id!==id);
       const initialBox=boxOfInk(current), close=fixed.filter(i=>nearby(initialBox,i.box));
-      let best=inkCost(sheet,[...close,...current],source,id);
+      const view=views.get(feature.viewId??feature.references?.[0]?.viewId);
+      let best=inkCost(sheet,[...close,...current],source,id,options.avoidCrossings?view:null);
       if(!best)continue;
       let chosen=null;
-      const view=views.get(feature.viewId??feature.references?.[0]?.viewId);
       for(const candidate of positions(feature,view,sheet)){
         if(candidate.every((x,i)=>Math.abs(x-feature.positionMm[i])<1e-8))continue;
         const edited={...feature,positionMm:candidate},ink=renderFeature(edited);
         if(!ink.length)continue;
         const box=boxOfInk(ink),near=fixed.filter(i=>nearby(box,i.box));
-        const cost=inkCost(sheet,[...near,...ink],source,id);
+        const cost=inkCost(sheet,[...near,...ink],source,id,options.avoidCrossings?view:null,
+          options.avoidCrossings?Math.hypot(...candidate.map((x,i)=>x-feature.positionMm[i])):0);
         if(cost>=best)continue;
         chosen={edited,ink};best=cost;
         if(cost===0)break;

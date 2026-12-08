@@ -1,3 +1,7 @@
+## Drawing annotations and composition in 0.5.9
+
+See [drawing annotations, sheet templates and composition](docs/DRAWING_ANNOTATIONS_059.md). 0.5.8 passed exact-head acceptance and public Platform installation. 0.5.9 requires its own acceptance and installation evidence.
+
 ## 0.5.8 shared sheet sketch workbench
 
 Read [Sheet sketch and drawing-assistant recovery](docs/SHEET_SKETCH_058.md). 0.5.7 was publicly installed and launched through Axiom Platform. Exact acceptance of the 0.5.8 candidate must be verified separately.

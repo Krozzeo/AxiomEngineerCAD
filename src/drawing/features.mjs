@@ -1,5 +1,6 @@
 import {DIMENSION_STYLE_SCHEMA} from './dimension-settings.mjs';
-import {angularSector,viewModel} from './style.mjs';
+import {angularSector,sectionLine,viewModel} from './style.mjs';
+import {circleThrough} from '../sketch/curves.mjs';
 import {dimensionIntent} from '../sketch/dimension-intent.mjs';
 // Shared, model-space annotation geometry. Paper scale never changes measured values.
 export const DRAWING_FEATURE_TYPES=['dimension','note','centerline','hatch','sketch','table','bom','balloon','geometric'];
@@ -7,6 +8,7 @@ export const DIMENSION_MODES=['auto','horizontal','vertical','distance','radial'
 const number={type:'number',minimum:-1e6,maximum:1e6},text={type:'string',minLength:1,maxLength:96},point={type:'array',minItems:2,maxItems:2,items:number};
 const object=(properties,required=Object.keys(properties))=>({type:'object',properties,required,additionalProperties:false});
 export const DRAWING_REFERENCE_SCHEMA=object({viewId:text,edgeId:text,point:{type:'string',enum:['a','b','mid','center','curve']}},['viewId','edgeId','point']);
+DRAWING_REFERENCE_SCHEMA.properties.at={type:'number',minimum:0,maximum:1};
 export const FEATURE_SCHEMA=object({id:text,name:text,type:{type:'string',enum:DRAWING_FEATURE_TYPES},viewId:text,positionMm:point,references:{type:'array',maxItems:32,items:DRAWING_REFERENCE_SCHEMA},mode:{type:'string',enum:DIMENSION_MODES},text:{type:'string',maxLength:8192},leader:point,parameterId:text,reference:{type:'boolean'},angleDeg:number,spacingMm:{type:'number',exclusiveMinimum:0,maximum:1e6},widthMm:{type:'number',exclusiveMinimum:0,maximum:10},fill:{type:'boolean'},centerMode:{type:'string',enum:['individual','linear','circular','circular-center','coaxial']},referenceEntities:{type:'array',maxItems:256,items:object({entityId:text,reference:DRAWING_REFERENCE_SCHEMA})},projectionCopies:{type:'array',maxItems:256,items:object({entityId:text,sourceEntityId:text,constraintIds:{type:'array',maxItems:8,items:text}})},sketchData:{type:'object'},items:{type:'array',maxItems:1024,items:object({id:text,type:{type:'string',enum:['point','line','circle','arc','spline']},points:{type:'array',minItems:1,maxItems:1024,items:point},construction:{type:'boolean'}},['id','type','points'])}},['id','name','type','positionMm','references']);
 export const SECTION_SCHEMA=object({baseViewId:text,pointMm:point,normal2D:point,side:{type:'integer',enum:[-1,1]},label:text,reference:DRAWING_REFERENCE_SCHEMA},['baseViewId','pointMm','normal2D','side','label']);
 export const DETAIL_SCHEMA=object({baseViewId:text,kind:{type:'string',enum:['circle','rectangle']},a:point,b:point,label:text,reference:DRAWING_REFERENCE_SCHEMA},['baseViewId','kind','a','b','label']);
@@ -21,7 +23,7 @@ Object.assign(FEATURE_SCHEMA.properties,{
 Object.assign(FEATURE_SCHEMA.properties,{customRows:{type:'boolean'},centerlineOffsets:{type:'array',minItems:2,maxItems:512,items:{type:'number',minimum:-1e6,maximum:1e6}},angularType:{type:'string',enum:['automatic','acute','obtuse','reflex']},cylindricalAxis:{type:'string',enum:['horizontal','vertical','distance']},visibleColumns:{type:'array',minItems:1,maxItems:32,uniqueItems:true,items:{type:'integer',minimum:0,maximum:31}},concealed:{type:'boolean'},hiddenLabels:{type:'array',maxItems:16,items:{type:'string',maxLength:64}},customDimension:{type:'boolean'},dimensionStyle:DIMENSION_STYLE_SCHEMA,
  decimals:{type:'integer',minimum:0,maximum:9},overrideValue:bool,displayValue:number,pretext:shortText,postext:shortText,arrowOutside:bool,
  tolerance:object({mode:{type:'string',enum:['none','symmetric','deviation','limits','basic']},upper:{type:['number','string'],maxLength:128},lower:{type:['number','string'],maxLength:128}},['mode']),
- textStyle:object({bold:bool,italic:bool,underline:bool},[]),overlength:{type:'array',minItems:2,maxItems:4,items:number},centerPoint:bool,
+ textStyle:object({bold:bool,italic:bool,underline:bool,font:{type:'string',enum:['Helvetica','Times','Courier']},textHeight:{type:'number',minimum:1,maximum:30}},[]),overlength:{type:'array',minItems:2,maxItems:4,items:number},centerPoint:bool,
  cells:{type:'array',maxItems:512,items:{type:'array',minItems:1,maxItems:32,items:{type:'string',maxLength:512}}},columnWidths:{type:'array',minItems:1,maxItems:32,items:{type:'number',minimum:5,maximum:1000}},rowHeight:{type:'number',minimum:3,maximum:100},
  rowEdits:{type:'array',maxItems:4096,items:object({key:freeText,code:shortText,name:shortText,material:shortText,notes:freeText},['key'])},bomId:text,itemKey:freeText,
  geometricMode:{type:'string',enum:['tolerance','datum','target']},symbol:{type:'string',enum:['straightness','flatness','circularity','cylindricity','profile','parallelism','perpendicularity','angularity','position','concentricity','symmetry','runout','total-runout']},toleranceValue:{type:'number',minimum:0,maximum:1e6},datum:shortText,datumRefs:{type:'array',maxItems:3,items:shortText},diameterZone:bool,materialCondition:{type:'string',enum:['none','M','L']},targetNumber:{type:'integer',minimum:1,maximum:999},targetDiameter:{type:'number',minimum:0,maximum:1e6}
@@ -30,8 +32,16 @@ for(const schema of [SECTION_SCHEMA,DETAIL_SCHEMA])Object.assign(schema.properti
 Object.assign(SECTION_SCHEMA.properties,{showBackground:bool,hatching:bool,lineLengthMm:{type:'array',minItems:2,maxItems:2,items:{type:'number',minimum:.001,maximum:1e6}},hatchAngle:number,hatchSpacing:{type:'number',exclusiveMinimum:0,maximum:1e6},hatchWidth:{type:'number',exclusiveMinimum:0,maximum:10},hatchFill:bool});
 export const delta=(a,b)=>a.map((x,i)=>x-b[i]),distance=(a,b)=>Math.hypot(...delta(a,b));
 export function nextViewLabel(views){const used=new Set(views.flatMap(v=>[v.section?.label,v.detail?.label]).filter(Boolean));for(let i=0;;i++){let n=i,label='';do{label=String.fromCharCode(65+n%26)+label;n=Math.floor(n/26)-1;}while(n>=0);if(!used.has(label))return label;}}
-export function referencePoint(edge,kind){if(kind==='center')return edge.circle?.center??null;if(kind==='b')return edge.points.at(-1);if(kind==='a'||kind==='curve')return edge.points[0];if(kind==='mid'&&edge.sourceType==='LINE')return edge.points[0].map((x,i)=>(x+edge.points.at(-1)[i])/2);return edge.points[Math.floor(edge.points.length/2)];}
-export function resolveDrawingReference(reference,views){const view=views.find(v=>v.id===reference.viewId),matches=view?[...view.visible,...view.hidden].filter(e=>e.id===reference.edgeId):[];if(matches.length!==1)return {state:matches.length?'AmbiguousReference':'LostReference'};const edge=matches[0];if(edge.association?.state==='AmbiguousReference')return {state:'AmbiguousReference'};const point=referencePoint(edge,reference.point);return point?{state:'Resolved',view,edge,point,reference}:{state:'LostReference'};}
+export function referencePoint(edge,kind,at){if(at!==undefined){const position=at*(edge.points.length-1),i=Math.floor(position);return edge.points[i].map((x,k)=>x+(position-i)*((edge.points[i+1]?.[k]??x)-x));}if(kind==='center')return edge.circle?.center??null;if(kind==='b')return edge.points.at(-1);if(kind==='a'||kind==='curve')return edge.points[0];if(kind==='mid'&&edge.sourceType==='LINE')return edge.points[0].map((x,i)=>(x+edge.points.at(-1)[i])/2);return edge.points[Math.floor(edge.points.length/2)];}
+function equivalentDrawingWitness(a,b,role){
+ const same=(x,y)=>!!x&&!!y&&distance(x,y)<1e-6;
+ if(a.sourceType!==b.sourceType||!!a.circle!==!!b.circle)return false;
+ if(a.circle&&(!same(a.circle.center,b.circle.center)||Math.abs(a.circle.radius-b.circle.radius)>=1e-6||a.circle.full!==b.circle.full))return false;
+ if(role!=='curve'&&!same(referencePoint(a,role),referencePoint(b,role)))return false;
+ if(a.circle?.full)return true;
+ return a.points.length===b.points.length&&(a.points.every((point,i)=>same(point,b.points[i]))||a.points.every((point,i)=>same(point,b.points[b.points.length-1-i])));
+}
+export function resolveDrawingReference(reference,views){const view=views.find(v=>v.id===reference.viewId),matches=view?[...view.visible,...view.hidden,...(view.witnesses??[])].filter(e=>e.id===reference.edgeId):[];if(!matches.length)return {state:'LostReference'};const edge=matches[0];if(matches.length>1&&!matches.every(other=>equivalentDrawingWitness(edge,other,reference.point)))return {state:'AmbiguousReference'};const point=referencePoint(edge,reference.point,reference.at);return point?{state:'Resolved',view,edge,point,reference}:{state:'LostReference'};}
 export function dimensionValue(mode,resolved){
  const a=resolved[0],b=resolved[1];if(!a)throw Error('Select geometry to dimension.');if(resolved.some(r=>r.view?.id!==a.view?.id))throw Error('Dimension references must belong to the same view.');const circular=a.edge.circle;
  if(['radial','diametral','arc'].includes(mode)){if(!circular)throw Error('Select a circular arc or circle.');if(mode==='radial')return {value:circular.radius,prefix:'R',unit:'mm'};if(mode==='arc')return {value:a.edge.lengthMm,prefix:'',unit:'mm'};return {value:circular.radius*2,prefix:'Ø',unit:'mm'};}
@@ -98,6 +108,48 @@ export function centerlinePaths(edges,mode='individual',patternCenter=null){
 }
 export function centerlineReferencePaths(refs,mode){return mode==='circular-center'?centerlinePaths(refs.slice(1).map(r=>r.edge),mode,refs[0]?.point):centerlinePaths(refs.map(r=>r.edge),mode);}
 
+export function drawingWitnessViews(views,features=[]){
+ const copies=views.map(view=>({...view,witnesses:[]})),byId=new Map(copies.map(view=>[view.id,view]));
+ function add(view,id,points,circle){
+  view.witnesses.push({id,points,sourceType:circle?'CIRCLE':'LINE',...(circle?{circle}:{}),
+   lengthMm:points.slice(1).reduce((sum,p,i)=>sum+distance(p,points[i]),0)});
+ }
+ for(const derived of views.filter(view=>view.section&&!view.concealed)){
+  const parent=byId.get(derived.parentViewId??derived.section.baseViewId);
+  if(!parent)continue;
+  const {a,b}=sectionLine(parent,derived.section);
+  add(parent,'cut:'+derived.id,[a,b].map(point=>viewModel(parent,point)));
+ }
+ for(const feature of features.filter(feature=>feature.type==='centerline'&&!feature.concealed)){
+  const refs=feature.references.map(reference=>resolveDrawingReference(reference,views));
+  if(!refs.length||refs.some(ref=>ref.state!=='Resolved'))continue;
+  const view=byId.get(refs[0].view.id);
+  const arcs=[];
+  let paths;
+  try{paths=centerlineReferencePaths(refs,feature.centerMode);}catch{continue;}
+  for(const [i,points] of paths.entries()){
+   if(points.length>2){arcs.push({i,points});continue;}
+   if(points.length!==2)continue;
+   const [a,b]=points,d=delta(b,a),length=Math.hypot(...d),scale=view.scale[1]/view.scale[0];
+   if(!length)continue;
+   const u=d.map(x=>x/length),middle=a.map((x,k)=>(x+b[k])/2);
+   const ends=feature.centerPoint?[-2,2].map(n=>middle.map((x,k)=>x+n*scale*u[k])):
+    [a.map((x,k)=>x-centerlineOffset(feature,i*2)*scale*u[k]),b.map((x,k)=>x+centerlineOffset(feature,i*2+1)*scale*u[k])];
+   add(view,'axis:'+feature.id+':'+i,ends);
+  }
+  if(['circular','circular-center'].includes(feature.centerMode)&&arcs.length){
+   const points=arcs[0].points,circle=circleThrough(points[0],points[Math.floor(points.length/2)],points.at(-1));
+   if(circle)add(view,'axis:'+feature.id+':circle',Array.from({length:65},(_,i)=>[
+    circle.center[0]+circle.radius*Math.cos(i*Math.PI/32),circle.center[1]+circle.radius*Math.sin(i*Math.PI/32)
+   ]),{center:circle.center,radius:circle.radius,full:true});
+  }else for(const {i,points} of arcs){
+   const circle=circleThrough(points[0],points[Math.floor(points.length/3)],points[Math.floor(points.length*2/3)]);
+   if(circle)add(view,'axis:'+feature.id+':'+i,points,{center:circle.center,radius:circle.radius,full:distance(points[0],points.at(-1))<1e-6});
+  }
+ }
+ return copies;
+}
+
 export function inferDrawingDimension(resolved,position){
  const entities=resolved.map((r,i)=>r.edge.circle?{id:'ref-'+i,type:r.edge.circle.full?'circle':'arc',center:r.edge.circle.center,radius:r.edge.circle.radius,a:r.edge.points[0],b:r.edge.points.at(-1),clockwise:false}:r.reference?.point==='curve'?{id:'ref-'+i,type:'line',a:r.edge.points[0],b:r.edge.points.at(-1)}:{id:'ref-'+i,type:'point',point:r.point});
  const refs=resolved.map((r,i)=>({entityId:'ref-'+i,role:r.reference?.point==='curve'?'entity':entities[i].type==='point'?'point':r.reference?.point==='center'?'center':r.reference?.point==='b'?'b':'a'}));
@@ -117,7 +169,7 @@ export function drawingRegionReferences(view,point){
  return edges.filter(belongs).map(e=>({viewId:view.id,edgeId:e.id,point:'curve'}));
 }
 
-export function presentationFeatures(features,views,parameters,previous=[]){return features.map(f=>{const result={...f,...annotationState(f,views,parameters)};if(f.type==='bom')result.rows=previous.find(p=>p.id===f.id)?.rows??[];if(f.type==='balloon'){const bom=features.find(b=>b.id===f.bomId&&b.type==='bom'),row=bom&&previous.find(b=>b.id===bom.id)?.rows?.find(r=>r.key===f.itemKey);result.item=row?.item;result.state=row?'Resolved':'LostReference';}return result;});}
+export function presentationFeatures(features,views,parameters,previous=[]){views=drawingWitnessViews(views,features);return features.map(f=>{const result={...f,...annotationState(f,views,parameters)};if(f.type==='bom')result.rows=previous.find(p=>p.id===f.id)?.rows??[];if(f.type==='balloon'){const bom=features.find(b=>b.id===f.bomId&&b.type==='bom'),row=bom&&previous.find(b=>b.id===bom.id)?.rows?.find(r=>r.key===f.itemKey);result.item=row?.item;result.state=row?'Resolved':'LostReference';}return result;});}
 
 export function centerlineOffset(feature,index){return feature.centerlineOffsets?.[index]??feature.overlength?.[(Math.floor(index/2)%2)*2+index%2]??0;}
 export function resizeCenterlineExtensions(feature,paths,index,delta,{mirror=false,scale=false}={}){const offsets=Array.from({length:paths.length*2},(_,i)=>centerlineOffset(feature,i)),length=i=>distance(paths[Math.floor(i/2)][0],paths[Math.floor(i/2)].at(-1))/2;if(scale){const half=length(index)+offsets[index],factor=Math.max(.001,half+delta)/Math.max(.001,half);return offsets.map((value,i)=>paths[Math.floor(i/2)].length===2?(length(i)+value)*factor-length(i):value);}offsets[index]+=delta;if(mirror)offsets[index^1]+=delta;return offsets;}

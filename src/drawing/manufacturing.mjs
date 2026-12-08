@@ -252,6 +252,34 @@ function recognizePatterns(history,graph,features){
  return patterns;
 }
 
+// Recover nominal equal spacing from the finished part, including a pattern
+// authored inside a sketch or an imported body without feature history.
+function coaxialHolePatterns(turning,features,authored){
+ const {axis,center}=turning,radial=p=>sub(sub(p,center),scale(axis,dot(sub(p,center),axis)));
+ const holes=features.filter(f=>f.kind==='hole'&&parallel(f.axis,axis)&&f.termination!=='unknown'&&
+  Math.hypot(...radial(f.center))>EPS&&!authored.some(p=>p.memberIds.includes(f.id)));
+ const groups=[];
+ for(const hole of holes){
+  const p=radial(hole.center),r=Math.hypot(...p);
+  let group=groups.find(g=>near(g.radius,r)&&near(g.seed.radiusMm,hole.radiusMm)&&
+   near(g.seed.lengthMm,hole.lengthMm)&&g.seed.termination===hole.termination&&
+   near(dot(g.seed.center,axis),dot(hole.center,axis)));
+  if(!group){group={radius:r,seed:hole,holes:[]};groups.push(group);}
+  group.holes.push(hole);
+ }
+ return groups.flatMap(group=>{
+  if(group.holes.length<3)return [];
+  const u=unit(radial(group.seed.center)),v=cross(axis,u),angles=group.holes.map(hole=>{
+   const p=radial(hole.center);return {hole,angle:(Math.atan2(dot(p,v),dot(p,u))+Math.PI*2)%(Math.PI*2)};
+  }).sort((a,b)=>a.angle-b.angle);
+  const count=angles.length,step=Math.PI*2/count;
+  if(!angles.every(({angle},i)=>near((angles[(i+1)%count].angle-angle+Math.PI*2)%(Math.PI*2),step)))return [];
+  const memberIds=angles.map(a=>a.hole.id);
+  return [{id:identifier('ring',[turning.id,[...memberIds].sort()]),kind:'circular',memberIds,count,
+   direction:axis,origin:center,angleDeg:360/count,inferredFromGeometry:true}];
+ });
+}
+
 // A native name survives numerical edits only when exactly one authored profile
 // still agrees with the finished wall. Coincidence of radii is insufficient.
 function nameNativeCylinders(features,history,graph){
@@ -374,13 +402,15 @@ function recognize(shape,graph,history,base,finishing){
  for(const cone of cones)if(cone.adjacentHole){cone.adjacentHoleId=cone.adjacentHole.id;delete cone.adjacentHole;}
  for(const issue of unknowns)if(topologyIds.has(issue.featureId))issue.featureId=topologyIds.get(issue.featureId).id;
  const boundsMm=boxBounds(shape),spans=sub(boundsMm[1],boundsMm[0]);
- const dominantBoss=features.some(f=>{
+ const dominantBoss=features.filter(f=>{
   if(f.kind!=='boss')return false;
   const basis=Math.abs(f.axis[0])<.9?[1,0,0]:[0,1,0],u=unit(cross(f.axis,basis)),v=cross(f.axis,u);
   return [u,v].every(a=>2*f.radiusMm>=.65*dot(spans,a.map(Math.abs)));
- });
+ }).sort((a,b)=>b.radiusMm-a.radiusMm)[0];
+ if(dominantBoss)patterns.push(...coaxialHolePatterns(dominantBoss,features,patterns));
  const family=dominantBoss?'turned':planes.length?'prismatic':'unsupported',sourceKind=history.some(f=>f.type===STEP_TYPE)?'STEP':'native';
  if(sourceKind==='STEP')unknowns.push({code:'StepProductIntent',severity:'info',message:'The STEP import supplies nominal B-Rep geometry. Approved PMI, fits and material specifications have not been imported as semantic requirements.'});
  return {...base,family,sourceKind,planes,features,patterns,unknowns,solidCount,boundsMm,
+   ...(dominantBoss?{turningFeatureId:dominantBoss.id}:{}),
    facts:[...manufactureFacts(features,planes,patterns),...localPlaneFacts]};
 }

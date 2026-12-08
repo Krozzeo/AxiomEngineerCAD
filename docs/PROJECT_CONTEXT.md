@@ -1,3 +1,7 @@
+## Drawing annotations and composition in 0.5.9
+
+See [drawing annotations, sheet templates and composition](DRAWING_ANNOTATIONS_059.md). 0.5.8 passed exact-head acceptance and public Platform installation. 0.5.9 requires its own acceptance and installation evidence.
+
 The 0.5.8 experimental candidate mounts the Model sketch workbench on sheet templates and reconciles failed repair attempts with the current audit. See [Sheet sketch and drawing-assistant recovery](SHEET_SKETCH_058.md). See [Drawing quality and pilot](DRAWING_QUALITY.md) for the workflow and [Milestone installation delivery](MILESTONE_DELIVERY.md) for release checks.
 
 Earlier follow-up **0.5.5** covers the Title Block editor, portable templates and zoom-independent hatch warning. See [TITLE_BLOCK_AGENT_FOLLOWUP.md](TITLE_BLOCK_AGENT_FOLLOWUP.md).

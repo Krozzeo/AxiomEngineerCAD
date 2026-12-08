@@ -23,5 +23,16 @@ export function associateProjection(geometry,axes,sources){
   if(groups.length===1){const group=groups[0],s=group[0];edge.id=group.length===1?s.id:'source-'+hash(group.map(s=>s.id).sort()).slice(7);if(edge.circle&&!edge.circle.full){const theta=p=>{const a=(Math.atan2(p[1]-edge.circle.center[1],p[0]-edge.circle.center[0])+Math.PI*2)%(Math.PI*2);return Math.round(a*1e7)%Math.round(Math.PI*2*1e7);},start=theta(edge.points[0]),end=theta(edge.points.at(-1)),middle=theta(edge.points[Math.floor(edge.points.length/2)]);edge.id='source-'+hash({sourceId:edge.id,visibility,ends:[start,end].sort((a,b)=>a-b),middle}).slice(7);if(start>end)edge.points.reverse();}else edge.id+=':'+visibility;edge.association={state:'ResolvedStable',sources:group.map(s=>s.source)};if(edge.sourceType==='LINE'&&distance(a,s.projected[0])>1e-6)edge.points.reverse();}
   else if(groups.length>1)edge.association={state:'UnprovenSource',candidates:matches.length};if(edge.chamfer&&groups.length!==1){edge.id='chamfer-'+hash({featureId:edge.chamfer.featureId,visibility,points:edge.points}).slice(7);edge.association={state:'ResolvedStable',sources:[{kind:'chamfer-feature',featureId:edge.chamfer.featureId}]};}
  }
- for(const key of ['visible','hidden']){const seen=new Set();geometry[key]=geometry[key].filter(e=>{const key=e.association?.state==='ResolvedStable'?e.id:e.id+JSON.stringify(e.points);if(seen.has(key))return false;seen.add(key);return true;});}return geometry;
+ for(const key of ['visible','hidden']){
+  const byId=new Map();
+  for(const edge of geometry[key]){
+   const points=edge.points.map(p=>p.map(x=>Math.round(x*1e7)));
+   const forward=JSON.stringify(points),reverse=JSON.stringify([...points].reverse());
+   const shape=edge.circle?.full?JSON.stringify(['circle',edge.circle.center.map(x=>Math.round(x*1e7)),Math.round(edge.circle.radius*1e7)]):edge.sourceType+':'+(forward<reverse?forward:reverse);
+   let matches=byId.get(edge.id);if(!matches)byId.set(edge.id,matches=new Map());
+   if(!matches.has(shape))matches.set(shape,edge);
+  }
+  geometry[key]=[...byId.values()].flatMap(matches=>[...matches].map(([shape,edge])=>matches.size===1?edge:{...edge,id:'projected-'+hash([edge.id,shape]).slice(7)}));
+ }
+ return geometry;
 }
