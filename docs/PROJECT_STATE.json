@@ -7,16 +7,16 @@
     "sha256": "715183bc6e2642bdfd8991b6acc2475deb916cb4b694cd67f870d9b21b0149a4"
   },
   "milestone": {
-    "current": "E5.M4 drawing quality agent and title blocks follow-up",
-    "status": "0.5.9 extends drawing annotation selection, sheet template editing, and geometry-driven composition.",
-    "next": "Validate and publish the experimental installation through Axiom Platform."
+    "current": "E5.M5 Project E — drawing-to-model, vector tranche",
+    "status": "Project E validates a notched or rectangular multi-hole plate from explicit orthographic SVG evidence. Sheet field selection and reversible switches are fixed.",
+    "next": "Extend independent evidence acquisition to general vector/raster drawings."
   },
   "lastDelivered": {
-    "version": "0.5.8",
-    "commit": "6a5b42e5233c6513007d2d6170c4704148873160",
+    "version": "0.5.9",
+    "commit": "c1cc6fb8aca7eb8565e6eca7f8b527dcafa3771e",
     "pullRequest": 37,
-    "releaseUrl": "https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/experimental-pr-37-6a5b42e5233c6513007d2d6170c4704148873160",
-    "acceptanceRun": 47874747786,
+    "releaseUrl": "https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/experimental-pr-37-c1cc6fb8aca7eb8565e6eca7f8b527dcafa3771e",
+    "acceptanceRun": 48088194885,
     "verification": "Exact-head acceptance and public Platform 0.1.14 discovery, installation, activation and launch verified."
   },
   "constraints": [
@@ -30,14 +30,14 @@
     "implementation": "IMPLEMENTATION_STATUS.md",
     "handoff": "AI_HANDOFF.md",
     "architecture": "docs/architecture/ADR_REGISTER.md",
-    "currentCadScope": "docs/DRAWING_ANNOTATIONS_059.md",
+    "currentCadScope": "docs/E5_M5_DRAWING_RECONSTRUCTION.md",
     "deliveryGate": "docs/MILESTONE_DELIVERY.md",
     "verification": "docs/VERIFICATION.md"
   },
   "candidate": {
-    "version": "0.5.9",
+    "version": "0.5.10",
     "branch": "engineer/e5-drawing-quality",
-    "status": "Experimental candidate pending exact-head acceptance and publication."
+    "status": "Experimental vector tranche pending exact-head acceptance and publication."
   },
   "previousDelivered": {
     "version": "0.5.0",

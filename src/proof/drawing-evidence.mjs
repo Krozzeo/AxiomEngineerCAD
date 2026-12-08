@@ -1,4 +1,5 @@
 import {check} from '../errors.mjs';
+import {PROJECT_E_PROFILE,projectEEvidence,segmentDifference,segmentsOf} from './project-e-evidence.mjs';
 
 export const DRAWING_TRANSLATOR='e2-m4-orthographic-svg';
 const fields=['width','height','depth','boreDiameter','boreX','boreY'];
@@ -12,6 +13,8 @@ const number=(value,name)=>{
 
 export function drawingEvidence(svg){
   check(typeof svg==='string'&&Buffer.byteLength(svg)<=8192,'ResourceLimit','Drawing evidence exceeds 8 KiB.');
+  if(svg.trimStart().startsWith('%PDF-'))check(false,'UnsupportedCapability','PDF drawing reconstruction requires verified vector evidence. Export the orthographic drawing as Project E SVG.');
+  if(svg.trimStart().split(/\r?\n/,1)[0].includes('data-profile="'+PROJECT_E_PROFILE+'"'))return projectEEvidence(svg);
   const rows=svg.trim().split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
   check(rows.shift()==='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297" data-units="mm" data-scale="1">'&&rows.pop()==='</svg>',
     'UnsupportedCapability','Use the flat A4 SVG drawing profile in millimetres at 1:1.');
@@ -57,6 +60,7 @@ export function drawingEvidence(svg){
 }
 
 export function compareReprojection(drawing,evidence){
+  if(evidence.profile===PROJECT_E_PROFILE)return compareProjectE(drawing,evidence);
   const {width,height,depth,boreDiameter,boreX,boreY}=evidence.values;
   const [top,front]=['top','front'].map(name=>drawing?.views.find(view=>view.name===name));
   const hole=top?.visible.filter(edge=>edge.kind==='circle')??[];
@@ -86,4 +90,45 @@ export function compareReprojection(drawing,evidence){
   const maxDeviationMm=Math.max(...deviations.map(Math.abs));
   check(maxDeviationMm<1e-5,'InvalidGeometry','Reprojection disagrees with the supplied SVG geometry.');
   return {status:'Matched',views:['top','front'],maxDeviationMm,references:evidence.references};
+}
+
+function compareProjectE(drawing,evidence){
+  const [top,front]=['top','front'].map(name=>drawing?.views.find(view=>view.name===name));
+  check(top&&front,'InvalidGeometry','The rebuilt model must have top and front orthographic projections.');
+  const normalize=(view,ySign=1)=>{
+    const lines=view.visible.filter(edge=>edge.kind==='line');
+    const points=lines.flatMap(edge=>[edge.a,edge.b]);
+    const origin=[Math.min(...points.map(p=>p[0])),Math.min(...points.map(p=>ySign*p[1]))];
+    const shift=([x,y])=>[x-origin[0],ySign*y-origin[1]];
+    const segment=edge=>({a:shift(edge.a),b:shift(edge.b)});
+    return {outline:lines.map(segment),hidden:view.hidden.filter(edge=>edge.kind==='line').map(segment),
+      holes:view.visible.filter(edge=>edge.kind==='circle').map(edge=>({center:shift(edge.center),radius:edge.radius}))};
+  };
+  const t=normalize(top,-1),f=normalize(front),{width,depth,notchWidth}=evidence.values;
+  const match=(expected,actual,measure,kind)=>{
+    const remaining=actual.slice();
+    return expected.map(item=>{
+      const nearest=remaining.reduce((best,other,i)=>{
+        const difference=measure(item,other);
+        return difference<best.difference?{index:i,difference}:best;
+      },{index:-1,difference:Infinity});
+      check(nearest.difference<1e-5,'InvalidGeometry','Reprojection disagrees with '+kind+' in the source drawing.');
+      remaining.splice(nearest.index,1);
+      return nearest.difference;
+    });
+  };
+  check(t.outline.length===evidence.outline.length&&t.holes.length===evidence.bores.length,
+    'InvalidGeometry','The rebuilt outline or hole count differs from the source drawing.');
+  const holes=evidence.bores.flatMap(bore=>[bore.x-bore.diameter/2,bore.x+bore.diameter/2]);
+  if(notchWidth)holes.push(width-notchWidth);
+  const expectedHidden=[...new Set(holes)].map(x=>({a:[x,0],b:[x,depth]}));
+  check(f.outline.length===4&&f.hidden.length===expectedHidden.length,'InvalidGeometry','The rebuilt front view has different visible or hidden boundaries.');
+  const deviations=[
+    ...match(segmentsOf(evidence.outline),t.outline,segmentDifference,'the top outline'),
+    ...match(segmentsOf([[0,0],[width,0],[width,depth],[0,depth]]),f.outline,segmentDifference,'the front outline'),
+    ...match(evidence.bores,t.holes,(a,b)=>Math.max(Math.hypot(a.x-b.center[0],a.y-b.center[1]),Math.abs(a.diameter/2-b.radius)),'a bore diameter or center'),
+    ...match(expectedHidden,f.hidden,segmentDifference,'a hidden through-hole edge')
+  ];
+  return {status:'Matched',views:['top','front'],maxDeviationMm:Math.max(...deviations),references:evidence.references,
+    evidenceProfile:evidence.profile,holeCount:evidence.bores.length};
 }

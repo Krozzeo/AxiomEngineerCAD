@@ -3,7 +3,7 @@
   "protocolVersion": 1,
   "productId": "axiom.engineer-cad",
   "displayName": "Axiom Engineer CAD",
-  "productVersion": "0.5.9",
+  "productVersion": "0.5.10",
   "platformApiRange": ">=0.1.0 <0.2.0",
   "projectFormats": [
     {
@@ -25,8 +25,8 @@
   ],
   "demos": [
     {
-      "id": "e5-m4-moderate-drawing",
-      "name": "E5.M4 Project D \u00e2\u20ac\u201d AI Drawing"
+      "id": "e5-m5-project-e",
+      "name": "E5.M5 Project E \u2014 Drawing to Model"
     }
   ],
   "launch": {

@@ -16,6 +16,7 @@ import {recipe,UNITS,KERNEL} from '../lab/profile.mjs';
 import {syncBindings,canonical,hash} from '../native/schema.mjs';
 import {hasIntegration,synchronize,dimensions} from '../integration/profile.mjs';
 import {drawingEvidence,DRAWING_TRANSLATOR} from '../proof/drawing-evidence.mjs';
+import {PROJECT_E_PROFILE,segmentsOf} from '../proof/project-e-evidence.mjs';
 import {M5_PROFILE} from '../sketch/relations.mjs';
 export function featureOf(value,id){const f=value.native?.graph.features.find(f=>f.id===id);check(f,'LostReference','Feature identity is missing.');check(f.type==='geometry-probe','UnsupportedCapability','This command requires a geometry-probe feature.');return f;}
 function length(q,targetUnit){check(Object.hasOwn(UNITS,q.unit),'InvalidUnits','Choose mm, cm, m or inch for length.');return q.value*UNITS[q.unit]/UNITS[targetUnit];}
@@ -91,27 +92,48 @@ function reconstruct(value,svg){
  const graph=value.native.graph;
  check(!graph.features.length&&!graph.instances.length&&!graph.drawings.length,
   'UnsupportedCapability','Reconstruction requires an empty native part.');
- const {values}=drawingEvidence(svg),{width,height,depth,boreDiameter,boreX,boreY}=values;
+ const evidence=drawingEvidence(svg),{width,height,depth,boreDiameter,boreX,boreY}=evidence.values;
+ const moderate=evidence.profile===PROJECT_E_PROFILE;
  const sketchId='drawing-profile',featureId='drawing-extrusion',definitionId=graph.primaryDefinitionId;
  const apply=(name,input)=>{value=command(value,'cad.'+name+'.v1',input);};
  const ref=(entityId,role='entity')=>({entityId,role});
  apply('sketch.create',{sketchId,definitionId,name:'Reconstructed plate profile',plane:{kind:'datum',role:'xy'},profile:M5_PROFILE});
- apply('sketch.entity.add',{sketchId,unit:'mm',entity:{id:'drawing-outline',type:'rectangle',construction:false,a:[0,0],b:[width,height]}});
- const lines=value.native.graph.features[0].data.entities;
- const base=lines.find(e=>e.a[1]===0&&e.b[1]===0),side=lines.find(e=>e.a[0]===width&&e.b[0]===width);
- apply('sketch.entity.add',{sketchId,unit:'mm',entity:{id:'drawing-bore',type:'circle',construction:false,center:[boreX,boreY],radius:boreDiameter/2}});
- for(const constraint of [
-  {id:'drawing-origin',type:'fixed',refs:[ref(base.id,'a')],value:[0,0]},
-  {id:'drawing-width',name:'DrawingWidth',type:'length',refs:[ref(base.id)],value:width},
-  {id:'drawing-height',name:'DrawingHeight',type:'length',refs:[ref(side.id)],value:height},
-  {id:'drawing-diameter',name:'DrawingBoreDiameter',type:'diameter',refs:[ref('drawing-bore')],value:boreDiameter},
-  {id:'drawing-bore-x',type:'x',refs:[ref('drawing-bore','center')],value:boreX},
-  {id:'drawing-bore-y',type:'y',refs:[ref('drawing-bore','center')],value:boreY}
- ])apply('sketch.constraint.add',{sketchId,constraint:{...constraint,driving:true}});
+ const add=entity=>apply('sketch.entity.add',{sketchId,unit:'mm',entity:{...entity,construction:false}});
+ const bind=constraint=>apply('sketch.constraint.add',{sketchId,constraint:{value:null,...constraint,driving:true}});
+ let base,side,cornerDimensions=[];
+ if(moderate&&evidence.values.notchWidth){
+  const outline=segmentsOf(evidence.outline).map((edge,index)=>({...edge,type:'line',id:'drawing-side-'+index}));
+  outline.forEach(add);
+  for(const [i,line] of outline.entries()){
+   bind({id:'drawing-orthogonal-'+i,type:line.a[1]===line.b[1]?'horizontal':'vertical',refs:[ref(line.id)]});
+   bind({id:'drawing-join-'+i,type:'coincident',refs:[ref(line.id,'b'),ref(outline[(i+1)%outline.length].id,'a')]});
+  }
+  [base,side]=[outline[0],outline.at(-1)];
+  cornerDimensions=[
+   {id:'drawing-notch-width',name:'DrawingNotchWidth',type:'length',refs:[ref(outline[2].id)],value:evidence.values.notchWidth},
+   {id:'drawing-notch-height',name:'DrawingNotchHeight',type:'length',refs:[ref(outline[3].id)],value:evidence.values.notchHeight}
+  ];
+ }else{
+  add({id:'drawing-outline',type:'rectangle',a:[0,0],b:[width,height]});
+  const lines=value.native.graph.features[0].data.entities;
+  base=lines.find(e=>e.a[1]===0&&e.b[1]===0);
+  side=lines.find(e=>e.a[0]===width&&e.b[0]===width);
+ }
+ bind({id:'drawing-origin',type:'fixed',refs:[ref(base.id,'a')],value:[0,0]});
+ bind({id:'drawing-width',name:'DrawingWidth',type:'length',refs:[ref(base.id)],value:width});
+ bind({id:'drawing-height',name:'DrawingHeight',type:'length',refs:[ref(side.id)],value:height});
+ cornerDimensions.forEach(bind);
+ for(const bore of evidence.bores??[{id:'bore',diameter:boreDiameter,x:boreX,y:boreY}]){
+  const id='drawing-'+bore.id;
+  add({id,type:'circle',center:[bore.x,bore.y],radius:bore.diameter/2});
+  bind({id:moderate?id+'-diameter':'drawing-diameter',name:moderate?'Drawing'+bore.id.toUpperCase()+'Diameter':'DrawingBoreDiameter',type:'diameter',refs:[ref(id)],value:bore.diameter});
+  bind({id:id+'-x',type:'x',refs:[ref(id,'center')],value:bore.x});
+  bind({id:id+'-y',type:'y',refs:[ref(id,'center')],value:bore.y});
+ }
  apply('extrusion.create',{featureId,sketchId,name:'Reconstructed extrusion',depthMm:depth,reverse:false,operation:'new-body'});
  const source=Buffer.from(svg);
- value.native.graph.sources.push({id:'drawing-source',filename:'orthographic-source.svg',bytes:source.length,sha256:hash(source),
-  base64:source.toString('base64'),translator:{id:DRAWING_TRANSLATOR,version:'1'},fidelity:'Explicit dimensions and orthographic SVG geometry'});
+ value.native.graph.sources.push({id:'drawing-source',filename:moderate?'project-e-source.svg':'orthographic-source.svg',bytes:source.length,sha256:hash(source),
+  base64:source.toString('base64'),translator:{id:DRAWING_TRANSLATOR,version:moderate?'2':'1'},fidelity:'Explicit dimensions and orthographic SVG geometry'});
  validate(value);
  return value;
 }

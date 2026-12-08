@@ -111,8 +111,8 @@ export const DEFINITIONS=[
   define('drawing.sheet.patch',['MainMutation','LocalProposal'],object({drawingId:string,patch:SHEET_PATCH_SCHEMA}),'Patch sheet/view/annotation fields atomically without resending unrelated drafting sketches. Retained geometry and source revisions are preserved.',{limits:{maxInputBytes:NATIVE_DOCUMENT_BYTES,maxOutputBytes:16384}}),
   define('drawing.sheet.set',['MainMutation','LocalProposal'],object({drawingId:string,sheet:SHEET_SCHEMA}),'Create or update an independently versioned drawing sheet and its exact projection layout.',{limits:{maxInputBytes:NATIVE_DOCUMENT_BYTES,maxOutputBytes:16384}}),
   define('drawing.sheet.delete',['MainMutation','LocalProposal'],object({drawingId:string}),'Remove a sheet from the current working version; retained versions are preserved.'),
-  define('drawing.evidence.inspect',['ReadOnly'],object({svg:{type:'string',minLength:1,maxLength:8192}}),'Read a bounded SVG source and report explicit dimensions or a clarification question.'),
-  define('drawing.reconstruct',['LocalProposal'],object({svg:{type:'string',minLength:1,maxLength:8192}}),'Propose an editable plate sketch and extrusion from complete orthographic SVG evidence.'),
+  define('drawing.evidence.inspect',['ReadOnly'],object({svg:{type:'string',minLength:1,maxLength:8192}}),'Read a supported orthographic SVG. Report dimensions, supported feature plan and missing or conflicting evidence.'),
+  define('drawing.reconstruct',['LocalProposal'],object({svg:{type:'string',minLength:1,maxLength:8192}}),'Propose an editable extruded profile with through-holes from verified legacy or Project E orthographic SVG.'),
   define('drawing.layout.set',['LocalProposal'],object({
     producerId:string,orientation:{type:'string',enum:['portrait','landscape']},
     views:{type:'array',minItems:1,maxItems:2,uniqueItems:true,items:{type:'string',enum:['top','front']}},

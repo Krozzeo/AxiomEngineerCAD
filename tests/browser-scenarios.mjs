@@ -26,6 +26,7 @@ export const browserScenarios = [
   ['assembly-analysis', 'e4-m5', 'verifyE4M5UI', 'e4-m5-assembly-analysis', 'E4.M5 Assembly Analysis and Versions'],
   ['version-lifecycle', 'e4-m5-lifecycle', 'verifyE4M5Lifecycle', 'e4-m5-assembly-analysis', 'E4.M5 Assembly Analysis and Versions'],
   ['reconstruction', 'reconstruction', 'verifyReconstructionUI', 'e2-m4-drawing-reconstruction', 'E2.M4 Drawing Reconstruction'],
+  ['project-e', 'reconstruction', 'verifyProjectEUI', 'e5-m5-project-e', 'E5.M5 Project E — Drawing to Model'],
   ['review', 'review', 'verifyReviewUI', 'e0-m5-review', 'E0.M5 Review Lab'],
   ['startup', 'startup', 'verifyStartupRecovery'],
   ['workbench-review','workbench','verifyWorkbenchUI','e1-m1-workbench','E1.M1 Model Workbench'],

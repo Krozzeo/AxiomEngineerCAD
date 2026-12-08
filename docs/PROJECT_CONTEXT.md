@@ -1,3 +1,7 @@
+## E5.M5 — Project E, orthographic vector tranche
+
+See [Project E reconstruction](E5_M5_DRAWING_RECONSTRUCTION.md) for the delivered scope and verification contract. 0.5.9 passed exact-head Windows/Linux acceptance and actual Platform 0.1.14 installation.
+
 ## Drawing annotations and composition in 0.5.9
 
 See [drawing annotations, sheet templates and composition](DRAWING_ANNOTATIONS_059.md). 0.5.8 passed exact-head acceptance and public Platform installation. 0.5.9 requires its own acceptance and installation evidence.
