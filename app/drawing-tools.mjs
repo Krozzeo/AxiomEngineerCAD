@@ -145,5 +145,5 @@ export function drawingTools({canvas,host,sheet,geometry,source,save,renderDraft
    if(operation.kind==='dimension')operation.phase='place';
   }
   paintInspector();paintOverlay();return true;
- },setAvailable(enabled){for(const b of buttons.values())b.disabled=!enabled;},get active(){return operation?.kind??null;},get state(){return {operation,hasPreview:!!preview,previewPending,previewKey};},cancel,select,decorate,properties,begin,clear(){selectedFeature=null;decorate();}};
+ },setAvailable(enabled){for(const b of buttons.values())b.disabled=!enabled;},get active(){return operation?.kind??null;},get state(){return {operation,hasPreview:!!preview,previewPending,previewKey};},cancel,select,decorate,properties,begin,redrawPreview:paintOverlay,clear(){selectedFeature=null;decorate();}};
 }
