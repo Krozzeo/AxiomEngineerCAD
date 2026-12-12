@@ -7,16 +7,16 @@
     "sha256": "715183bc6e2642bdfd8991b6acc2475deb916cb4b694cd67f870d9b21b0149a4"
   },
   "milestone": {
-    "current": "E5.M5 Project E — drawing-to-model, vector tranche",
-    "status": "Project E validates a notched or rectangular multi-hole plate from explicit orthographic SVG evidence. Sheet field selection and reversible switches are fixed.",
-    "next": "Extend independent evidence acquisition to general vector/raster drawings."
+    "current": "E5.M5 Project E — chat reconstruction and Reference Bank",
+    "status": "PDF, SVG and image attachments in AI Assistant; editable project drawing references and evidence-based reconstruction for the supported plate profile.",
+    "next": "Qualify the live-model workflow against independent engineering drawings before E6."
   },
   "lastDelivered": {
-    "version": "0.5.9",
-    "commit": "c1cc6fb8aca7eb8565e6eca7f8b527dcafa3771e",
+    "version": "0.5.10",
+    "commit": "be6a87dd06f5d8e88e16d31085cfaab8afa7c527",
     "pullRequest": 37,
-    "releaseUrl": "https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/experimental-pr-37-c1cc6fb8aca7eb8565e6eca7f8b527dcafa3771e",
-    "acceptanceRun": 48088194885,
+    "releaseUrl": "https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/experimental-pr-37-be6a87dd06f5d8e88e16d31085cfaab8afa7c527",
+    "acceptanceRun": 48115419915,
     "verification": "Exact-head acceptance and public Platform 0.1.14 discovery, installation, activation and launch verified."
   },
   "constraints": [
@@ -35,9 +35,9 @@
     "verification": "docs/VERIFICATION.md"
   },
   "candidate": {
-    "version": "0.5.10",
+    "version": "0.5.11",
     "branch": "engineer/e5-drawing-quality",
-    "status": "Experimental vector tranche pending exact-head acceptance and publication."
+    "status": "Experimental chat and Reference Bank build pending exact-head acceptance and publication."
   },
   "previousDelivered": {
     "version": "0.5.0",

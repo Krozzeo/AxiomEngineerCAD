@@ -1,3 +1,7 @@
+## E5.M5 — drawing attachments and Reference Bank
+
+See [Project E reconstruction](E5_M5_DRAWING_RECONSTRUCTION.md) for chat intake, human review and project drawing reference behavior. 0.5.10 passed Windows/Linux acceptance and actual Platform 0.1.14 installation.
+
 ## E5.M5 — Project E, orthographic vector tranche
 
 See [Project E reconstruction](E5_M5_DRAWING_RECONSTRUCTION.md) for the delivered scope and verification contract. 0.5.9 passed exact-head Windows/Linux acceptance and actual Platform 0.1.14 installation.

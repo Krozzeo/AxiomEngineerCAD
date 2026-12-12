@@ -14,7 +14,7 @@ export const areas = {
   rendering: {risk: 'shared-renderer', read: ['app/gpu-view.mjs', 'tests/hardware-proof.mjs'], native: /^(proof|camera|e4-m6-camera|editing-camera|preview-(requests|control)|workbench-worker)/, browser: ['proof', 'workbench', 'mates-motion', 'feature-construction']},
   drawings: {risk: 'projection-and-export', read: ['src/drawing/', 'src/proof/drawing-evidence.mjs', 'src/proof/project-e-evidence.mjs', 'tests/browser-proof.mjs'], native: /^(drawing-quality|title-block|e5-m[1234]|proof|e2-m2|e2-m4|integration|e1m5-consolidation)/, browser: ['title-block','drawing-followup','drawing-ai-review','drawing-refinements','drawing-production','drawing-annotations','drawing-sheets','reconstruction','project-e','proof']},
   platform: {risk: 'lifecycle-and-authorization', read: ['platform/adapter.mjs', 'src/server.mjs'], native: /^(platform|lifecycle|commands|session-operations|package-paths|assistant-platform)/, browser: ['startup', 'workbench']},
-  review: {risk: 'review-and-transactions', read: ['src/review/', 'app/assistant-workbench.mjs'], native: /^(commands|assistant-platform|integration|e2-m4)/, browser: ['workbench', 'review']},
+  review: {risk: 'review-and-transactions', read: ['src/review/', 'app/assistant-workbench.mjs'], native: /^(commands|assistant-platform|integration|e2-m4)/, browser: ['workbench', 'review', 'assistant-review', 'assistant-attachments']},
 };
 
 export const impactRules = [
@@ -37,7 +37,7 @@ export const impactRules = [
   {test: /^src\/(native|document|versions)\//, areas: ['persistence']},
   {test: /^(src\/drawing\/|app\/.*drawing)/, areas: ['drawings']},
   {test: /^(platform\/|src\/(server|cli|session|auth))/, areas: ['platform']},
-  {test: /^(src\/.*(assistant|review|proposal)|app\/.*(assistant|review))/, areas: ['review']},
+  {test: /^(src\/.*(assistant|review|proposal)|app\/.*(assistant|review)|(?:app|src\/workbench)\/(reference-bank|drawing-transcription|drawing-attachments))/, areas: ['review']},
   // Shared stylesheet/icon changes need representative contexts, not CAD oracles.
   {test: /^app\/.*\.(css)$|^app\/icons\.mjs$/, areas: ['appearance']},
 ];

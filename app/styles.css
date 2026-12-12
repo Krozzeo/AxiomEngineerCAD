@@ -20,3 +20,14 @@
 #wb-tree-items details>.wb-tree-node{padding-left:30px}
 
 .reference-orientation{display:grid;grid-template-columns:repeat(4,32px);gap:5px;margin-bottom:10px}.reference-orientation button{width:32px;height:32px;padding:4px}.reference-orientation button[aria-pressed=true]{background:#285676;border-color:#52bdec}
+
+.reference-bank { padding: 12px; overflow: auto; }
+.reference-bank [data-list] { display: grid; gap: 4px; padding: 0; list-style: none; }
+.reference-bank [data-list] button { max-width: 100%; overflow-wrap: anywhere; text-align: left; }
+.reference-bank [data-list] button[aria-pressed=true] { background: #254d6b; border-color: #61b8ee; }
+.reference-bank [data-detail] { display: grid; gap: 8px; }
+.reference-bank [data-detail][hidden] { display: none; }
+.reference-bank h3 { margin: 0; overflow-wrap: anywhere; }
+.reference-bank [data-notes] { width: 100%; min-height: 10em; resize: vertical; }
+.reference-bank [data-options] { display: grid; gap: 4px; margin: 6px 0; }
+.reference-bank [data-options] label { display: flex; justify-content: space-between; gap: 6px; }

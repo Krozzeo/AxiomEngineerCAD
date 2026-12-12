@@ -21,7 +21,7 @@ export const aiConfigMarkup=`<div class="ai-config-body">
     ${limit('maxTaskTokens','Tokens / task',1,1000000000)}
     <p data-usage role="status"></p>
     ${meter('Project tokens used')}
-    <div class="actions"><button type="button" data-test>Test selected model</button><button type="button" data-save>Save project settings</button><button type="button" data-reset-usage>Reset project counter</button></div>
+    <div class="actions"><button type="button" data-test>Test selected model</button><button type="button" data-save>Save project settings</button><button type="button" data-reset-usage>Reset project counter</button><button type="button" data-reference-bank>Reference Bank</button></div>
     <p data-status role="status"></p>
   </form>
   <label>Assistant instructions<textarea name="instructions" maxlength="4000" rows="4" placeholder="Project goals and working constraints"></textarea></label>
@@ -69,11 +69,11 @@ export const chatMarkup=`<div class="ai-chat">
   <form id="ai-chat-form">
     <textarea id="ai-chat-input" name="message" rows="1" maxlength="8000" aria-label="Message to AI Assistant" placeholder="Inspect the model, make changes and verify the result…"></textarea>
     <div class="chat-attachments" data-attachments></div>
-    <input name="svg" type="file" accept=".svg,image/svg+xml" aria-label="Orthographic SVG" hidden>
+    <input name="attachments" type="file" aria-label="Drawing attachments" multiple hidden>
     <div class="actions">
       <button type="submit" disabled>Send</button><button type="button" data-stop disabled>Cancel task</button>
       <button type="button" data-review disabled>Review changes</button><button type="button" data-preview disabled>Preview</button><button type="button" data-apply disabled>Apply</button><button type="button" data-discard disabled>Discard</button>
-      <button type="button" data-attach class="icon-button" aria-label="Attach orthographic SVG" title="Attach orthographic SVG">${icon('attachment')}</button>
+      <button type="button" data-attach class="icon-button" aria-label="Attach file" title="Attach file">${icon('attachment')}</button>
       <label class="ai-confirm"><input name="confirm" type="checkbox" role="switch" checked>Require confirmation</label>
     </div>
     <div class="actions" data-branch hidden></div>

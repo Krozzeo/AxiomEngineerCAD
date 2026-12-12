@@ -4,9 +4,12 @@ import {mountApiPanel} from './api-panel.mjs';
 import {renderChatText} from './chat-format.mjs';
 import {mountTaskInfo} from './assistant-task-info.mjs';
 import {aiConfigMarkup,githubMarkup,chatMarkup,paintTokenMeter} from './services-markup.mjs';
+import {DRAWING_FILES,drawingType,prepareDrawing,watchDrawingFiles} from './drawing-attachments.mjs';
+import {mountReferenceBank} from './reference-bank.mjs';
 
-export function mountServices({document,dock,menu,header,assistant,apiPanel}){
+export function mountServices({document,dock,menu,header,assistant,apiPanel,referenceBank}){
   mountApiPanel(document,apiPanel);
+  const references=mountReferenceBank(document,referenceBank);
   const make=(tag,text)=>{const node=document.createElement(tag);node.textContent=text;return node;};
   const button=(text,click)=>{const node=make('button',text);node.type='button';node.onclick=click;return node;};
   const dialog=(id,title,markup,headingActions=[])=>{
@@ -34,8 +37,12 @@ export function mountServices({document,dock,menu,header,assistant,apiPanel}){
   const taskInfo=mountTaskInfo({document,prefix:'ai',api,onError:error=>{chatStatus.textContent=error.message;}});
   const cq=selector=>config.querySelector(selector),chat=selector=>assistant.querySelector(selector);
   let aiState,gitState,reviewPlan,focus='model',viewing=false,changing=false,branchKey;
-  window.addEventListener('engineer-panel-activated',event=>{if(event.detail!=='assistant')focus=event.detail;});
-  document.addEventListener('pointerdown',event=>{const panel=event.target.closest?.('.dock-body')?.querySelector(':scope > [id]:not([hidden])');if(panel?.id&&panel.id!=='assistant-content')focus=panel.id==='workbench-labs'?'diagnostics':panel.id.replace(/-content$/,'');});
+  window.addEventListener('engineer-panel-activated',event=>{
+    if(!['assistant','reference-bank'].includes(event.detail))focus=event.detail;
+    if(event.detail==='reference-bank')void references.refresh();
+  });
+  window.addEventListener('engineer-workspace-activated',()=>{if(!referenceBank.hidden)void references.refresh(true);});
+  document.addEventListener('pointerdown',event=>{const panel=event.target.closest?.('.dock-body')?.querySelector(':scope > [id]:not([hidden])');if(panel?.id&&!['assistant-content','reference-bank-content'].includes(panel.id))focus=panel.id==='workbench-labs'?'diagnostics':panel.id.replace(/-content$/,'');});
   const indicator=(name,className,markup)=>{
     const node=button(name,()=>{});node.className=className+' disconnected';node.setAttribute('aria-label',name);
     node.innerHTML=markup;header.insertBefore(node,header.querySelector('#cad-undo,.stage'));return node;
@@ -120,12 +127,12 @@ export function mountServices({document,dock,menu,header,assistant,apiPanel}){
   for(const [id,action] of Object.entries({review,apply,discard,preview:()=>switchBranch(viewing?null:aiState.proposal)}))
     chat('[data-'+id+']').onclick=run(chatStatus,action);
   window.addEventListener('engineer-document-changed',()=>{if(viewing&&!applying)void run(chatStatus,()=>switchBranch(null))();});
-  let sending=false,logKey,planKey,lastTaskId,models=[],untestedModels=[];
+  let sending=false,preparing=false,logKey,planKey,lastTaskId,models=[],untestedModels=[];
   const updateComposer=()=>{
     const css=window.getComputedStyle(input),line=parseFloat(css.lineHeight)||20,extra=parseFloat(css.paddingTop)+parseFloat(css.paddingBottom)+2;
     input.style.height='auto';const max=line*10+extra;
     input.style.height=Math.min(input.scrollHeight+2,max)+'px';input.style.overflowY=input.scrollHeight+2>max?'auto':'hidden';
-    submit.disabled=!input.value.trim()||!aiState?.connected||sending||aiState.busy;
+    submit.disabled=!input.value.trim()||!aiState?.connected||sending||preparing||aiState.busy;
     cancel.disabled=!sending&&!aiState?.busy;
   };
   let composerWidth;
@@ -281,30 +288,50 @@ export function mountServices({document,dock,menu,header,assistant,apiPanel}){
     paintAI(await api('assistant/configure',{resetUsage:true}));configStatus.textContent='Project token counter reset.';
   });
   cq('[data-hub]').onclick=run(configStatus,()=>tellHub(aiState,'ai',configStatus));
+  cq('[data-reference-bank]').onclick=()=>{config.close();dock.openPanel('reference-bank');};
   form.elements.confirm.onchange=run(chatStatus,async()=>{paintAI(await api('assistant/configure',{requireConfirmation:form.elements.confirm.checked}));});
-  const svg=form.elements.svg;
+  const picker=form.elements.attachments,attachmentFiles=[];
+  picker.accept=DRAWING_FILES;
   function paintAttachment(){
     const box=chat('[data-attachments]');box.replaceChildren();
-    if(!svg.files.length)return;
-    const chip=make('span',svg.files[0].name),remove=button('Remove',()=>{svg.value='';paintAttachment();});
-    remove.setAttribute('aria-label','Remove attachment');chip.append(remove);box.append(chip);
+    for(const file of attachmentFiles){
+      const chip=make('span',file.name),remove=button('Remove',()=>{
+        attachmentFiles.splice(attachmentFiles.indexOf(file),1);paintAttachment();
+      });
+      remove.disabled=preparing;remove.setAttribute('aria-label','Remove '+file.name);chip.append(remove);box.append(chip);
+    }
   }
-  svg.onchange=paintAttachment;
-  chat('[data-attach]').onclick=()=>svg.click();
+  const receiveFiles=files=>{
+    if(preparing||sending||aiState?.busy)return;
+    chatStatus.textContent='';
+    for(const file of files){
+      if(!drawingType(file)||!file.size){chatStatus.textContent='Choose a PDF, SVG or image file.';continue;}
+      if(!attachmentFiles.some(other=>other.name===file.name&&other.size===file.size&&other.lastModified===file.lastModified))attachmentFiles.push(file);
+    }
+    paintAttachment();
+  };
+  picker.onchange=()=>{receiveFiles(Array.from(picker.files));picker.value='';};
+  chat('[data-attach]').onclick=()=>picker.click();
+  watchDrawingFiles(assistant,{receive:receiveFiles,active:()=>!preparing&&!sending&&!aiState?.busy});
+  window.addEventListener('engineer-workspace-activated',()=>{attachmentFiles.length=0;paintAttachment();});
   form.onsubmit=run(chatStatus,async()=>{
     if(submit.disabled)return;
-    const text=input.value.trim(),file=svg.files[0];
-    if(file&&file.size>8192)throw Error('The SVG exceeds 8 KiB.');
+    const text=input.value.trim(),files=attachmentFiles.slice(),context=window.engineerWorkspace?.contextId;
     const share=form.elements.share.checked,selection=window.engineerViewport.selection,layout=dock.value();
-    if(file&&!share){chat('.ai-task-details').open=true;throw Error('Enable CAD context sharing to use the attached drawing.');}
-    const data={action:'message',text,share,proposalId:viewedProposal,focus,tabs:layout.order.filter(id=>!layout.closed.includes(id)),
-      requireConfirmation:form.elements.confirm.checked,selection:selection?selection.kind+' '+selection.role:null,
-      svg:file?await file.text():null};
-    if(submit.disabled)return;
-    input.value='';updateComposer();input.focus();
-    try{await turn(data);if(svg.files[0]===file){svg.value='';paintAttachment();}}
+    if(files.length&&!share){chat('.ai-task-details').open=true;throw Error('Enable CAD context sharing to use the attached drawings.');}
+    preparing=true;updateComposer();paintAttachment();
+    try{
+      const attachments=[];
+      if(files.length)chatStatus.textContent='Preparing drawing attachments…';
+      for(const file of files)attachments.push(await prepareDrawing(file));
+      if(context!==window.engineerWorkspace?.contextId)throw Error('The active part changed while preparing the attachments.');
+      const data={action:'message',text,share,proposalId:viewedProposal,focus,tabs:layout.order.filter(id=>!layout.closed.includes(id)),
+        requireConfirmation:form.elements.confirm.checked,selection:selection?selection.kind+' '+selection.role:null,attachments};
+      input.value='';input.focus();
+      await turn(data);attachmentFiles.splice(0,files.length);
+    }
     catch(error){if(!input.value)input.value=text;throw error;}
-    finally{updateComposer();}
+    finally{preparing=false;updateComposer();paintAttachment();}
   });
   cancel.onclick=run(chatStatus,()=>turn({action:'stop'}));
   async function talk(){dock.openPanel('assistant');await refreshAI();input.focus();updateComposer();}
