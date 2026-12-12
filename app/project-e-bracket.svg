@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297" data-units="mm" data-scale="1" data-profile="axiom-project-e-v1">
+  <polygon data-role="top" points="28,115 108,115 108,79 80,79 80,59 28,59" fill="none" stroke="#233449"/>
+  <circle data-role="h1" cx="44" cy="99" r="4" fill="none" stroke="#233449"/>
+  <circle data-role="h2" cx="65" cy="75" r="5" fill="none" stroke="#233449"/>
+  <circle data-role="h3" cx="92" cy="98" r="3" fill="none" stroke="#233449"/>
+  <rect data-role="front" x="28" y="155" width="80" height="14" fill="none" stroke="#233449"/>
+  <line data-role="notch-edge" x1="80" y1="155" x2="80" y2="169" stroke="#233449" stroke-dasharray="2 1"/>
+  <line data-role="h1-left" x1="40" y1="155" x2="40" y2="169" stroke="#233449" stroke-dasharray="2 1"/>
+  <line data-role="h1-right" x1="48" y1="155" x2="48" y2="169" stroke="#233449" stroke-dasharray="2 1"/>
+  <line data-role="h2-left" x1="60" y1="155" x2="60" y2="169" stroke="#233449" stroke-dasharray="2 1"/>
+  <line data-role="h2-right" x1="70" y1="155" x2="70" y2="169" stroke="#233449" stroke-dasharray="2 1"/>
+  <line data-role="h3-left" x1="89" y1="155" x2="89" y2="169" stroke="#233449" stroke-dasharray="2 1"/>
+  <line data-role="h3-right" x1="95" y1="155" x2="95" y2="169" stroke="#233449" stroke-dasharray="2 1"/>
+  <text data-dimension="width" x="55" y="132">80 mm</text>
+  <text data-dimension="height" x="4" y="90">56 mm</text>
+  <text data-dimension="depth" x="115" y="164">14 mm</text>
+  <text data-dimension="notch-width" x="84" y="71">28 mm</text>
+  <text data-dimension="notch-height" x="113" y="79">20 mm</text>
+  <text data-dimension="h1-diameter" x="31" y="91">8 mm</text>
+  <text data-dimension="h1-x" x="31" y="122">16 mm</text>
+  <text data-dimension="h1-y" x="4" y="103">16 mm</text>
+  <text data-dimension="h2-diameter" x="55" y="65">10 mm</text>
+  <text data-dimension="h2-x" x="53" y="122">37 mm</text>
+  <text data-dimension="h2-y" x="4" y="72">40 mm</text>
+  <text data-dimension="h3-diameter" x="89" y="91">6 mm</text>
+  <text data-dimension="h3-x" x="87" y="122">64 mm</text>
+  <text data-dimension="h3-y" x="113" y="105">17 mm</text>
+</svg>

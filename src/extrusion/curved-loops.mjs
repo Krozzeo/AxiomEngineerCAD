@@ -1,5 +1,6 @@
 import {arcAngles,arcPoint,intersections,parameterOn,pointOn,within} from '../sketch/curves.mjs';
 import {check} from '../errors.mjs';
+import {classifyProfile} from './profile-regions.mjs';
 
 const eps=1e-7,dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const edgeLength=e=>e.type==='line'?dist(e.a,e.b):e.radius*Math.abs(arcAngles(e).sweep);
@@ -86,18 +87,18 @@ export function curvedProfile(entities){
     const entityIds=edges.map(e=>e.id);
     loops.push({kind:'curved',id:[...entityIds].sort().join('+'),edges,entityIds,area:Math.abs(area),centroid:[mx/area,my/area],perimeter:edges.reduce((sum,e)=>sum+edgeLength(e),0)});
   }
-  check(loops.length<=5,'ResourceLimit','One outer loop and at most four holes are supported.');
+
   for(let i=0;i<loops.length;i++)for(let j=i+1;j<loops.length;j++)for(const a of loops[i].edges)for(const b of loops[j].edges){
     const hit=intersections(a,b);
     check(!hit.points.length&&!(hit.coincident&&(a.type==='circle'&&b.type==='circle'||a.type==='arc'&&interior(b,pointOn(a,.5))||b.type==='arc'&&interior(a,pointOn(b,.5)))),'InvalidGeometry','Profile loops intersect or touch.');
   }
   const sample=loop=>loop.kind==='circle'?[loop.center[0]+loop.radius,loop.center[1]]:loop.edges[0].a;
-  const outerLoops=loops.filter(a=>!loops.some(b=>a!==b&&inside(b,sample(a))));
+  return classifyProfile(loops,inside,sample,entities.map(e=>e.id).sort());
   check(outerLoops.length===1,'InvalidGeometry','Disjoint outer contours require a later multi-body feature.');
-  const outer=outerLoops[0],holes=loops.filter(l=>l!==outer);
-  check(holes.every(h=>inside(outer,sample(h))&&!holes.some(other=>h!==other&&inside(other,sample(h)))),'InvalidGeometry','Nested or detached holes are unsupported.');
-  const area=outer.area-holes.reduce((sum,h)=>sum+h.area,0);
-  check(area>eps,'InvalidGeometry','Profile has no positive material area.');
-  const centroid=[0,1].map(i=>(outer.area*outer.centroid[i]-holes.reduce((sum,h)=>sum+h.area*h.centroid[i],0))/area);
-  return {outer,holes,area,centroid,perimeter:loops.reduce((sum,l)=>sum+l.perimeter,0),entityIds:entities.map(e=>e.id).sort()};
+
+
+
+
+
+
 }

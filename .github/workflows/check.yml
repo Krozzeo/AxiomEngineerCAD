@@ -11,8 +11,9 @@ permissions:
 jobs:
   lifecycle:
     strategy:
+      fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        os: [windows-latest, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -27,7 +28,13 @@ jobs:
       - run: npm run context:check
       - run: npm run check
       - run: npx playwright install --with-deps chromium
+      - name: Check drawing boundaries at the complete-suite viewport
+        env:
+          ENGINEER_VIEWPORT_WIDTH: '1440'
+          ENGINEER_VIEWPORT_HEIGHT: '960'
+        run: node tests/browser-focused.mjs assembly-acceptance drawing-sheets reconstruction title-block extended-sketch
       - run: npm run test:browser
+        timeout-minutes: 25
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
@@ -37,6 +44,8 @@ jobs:
         run: python scripts/verify-vector-pdf.py
       - name: Independently verify integrated current and historical drawings
         run: python scripts/verify-vector-pdf.py test-results --integrated
+      - name: Independently verify multi-sheet ISO drawing PDF
+        run: python scripts/verify-drawing-sheets-pdf.py test-results
       - name: Independently verify the associative extrusion PDF
         run: python scripts/verify-vector-pdf.py test-results --extrusion
       - name: Independently verify the reviewed proposal PDF
@@ -49,6 +58,8 @@ jobs:
         run: node scripts/export-step-qa.mjs
       - name: Measure production-part performance budget
         run: node scripts/measure-production.mjs
+      - name: Record native assembly edit performance
+        run: node scripts/measure-assembly.mjs > test-results/assembly-performance.json
       - name: Verify STEP in independent native CAD reader
         run: python scripts/verify-step.py
       - uses: actions/upload-artifact@v4

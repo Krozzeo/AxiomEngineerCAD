@@ -60,18 +60,25 @@ export async function verifyExtendedSketchUI({context,host,evidence,observe,repo
     await splineOptions.click();await page.locator('[data-sketch-tool=equation-curve]').waitFor();
     await splineOptions.click();await page.locator('[data-sketch-tool=equation-curve]').waitFor({state:'hidden'});
     await splineOptions.click();await tool('equation-curve');
-    await sketchCommit(page,()=>page.locator('.sketch-equation-form').getByRole('button',{name:'Apply'}).click());
+    await sketchCommit(page,()=>page.locator('#sketch-equation .sketch-equation-form').getByRole('button',{name:'Apply'}).click());
     const equation=(await practice()).entities.find(e=>e.type==='equation-curve');
     assert.equal(equation.samples.length,65);
     await tool('select');
     const curveBody=await sketchScreen(page,...equation.samples[18]);
     await page.mouse.dblclick(curveBody.x,curveBody.y);
-    await page.locator('.sketch-equation-form').getByLabel('f(x)',{exact:true}).waitFor();
+    await page.locator('#sketch-equation .sketch-equation-form').getByLabel('f(x)',{exact:true}).waitFor();
     await tool('select');
     await page.locator('#sketch-manager-tab').click();
     await page.locator('[data-sketch-operation="'+equation.id+'"]').dblclick();
-    await page.locator('.sketch-equation-form').getByLabel('f(x)',{exact:true}).fill('x');assert.equal(await page.locator('.parameter-completion-menu').count(),0,'A complete curve variable must not open XOR/XNOR suggestions over Apply.');
-    await sketchCommit(page,()=>page.locator('.sketch-equation-form').getByRole('button',{name:'Apply'}).click());
+    const equationInput=page.locator('#sketch-equation .sketch-equation-form').getByLabel('f(x)',{exact:true});
+    await equationInput.fill('x',{timeout:5000}).catch(async error=>{
+      const details=await page.evaluate(()=>({selection:window.engineerSketch.state?.selected,tool:window.engineerSketch.view()?.tool,
+        panel:document.getElementById('sketch-equation').hidden,inspector:document.getElementById('edit-sketch-inspector').hidden,
+        status:document.getElementById('proof-status')?.textContent}));
+      throw Error(error.message+' '+JSON.stringify(details));
+    });
+    assert.equal(await page.locator('.parameter-completion-menu').count(),0,'A complete curve variable must not open XOR/XNOR suggestions over Apply.');
+    await sketchCommit(page,()=>page.locator('#sketch-equation .sketch-equation-form').getByRole('button',{name:'Apply'}).click());
     assert.equal((await practice()).entities.find(e=>e.id===equation.id).recipe.first,'x');
     await selectSketchComponent(page,'practice-circle');await page.locator('#sketch-pattern').click();
     await page.locator('[data-wb-tree=features]').click();await page.locator('[data-source-id=datum-x]').click();
@@ -90,6 +97,20 @@ export async function verifyExtendedSketchUI({context,host,evidence,observe,repo
     const edited=(await practice()).patterns.at(-1);
     assert.deepEqual(edited.generated,pattern.generated);
     assert.equal(edited.spacing,36);
+    const patternNode=page.locator('[data-sketch-operation="'+pattern.id+'"]');
+    await patternNode.click();
+    assert.equal(await patternNode.getAttribute('aria-selected'),'true');
+    assert.equal(await page.locator('#wb-tree-items').isVisible(),false);
+    await sketchCommit(page,()=>page.keyboard.press('Delete'));
+    const deleted=await practice();
+    assert.ok(!deleted.patterns.some(operation=>operation.id===pattern.id));
+    assert.ok(deleted.entities.some(entity=>entity.id==='practice-circle'));
+    assert.ok(!deleted.entities.some(entity=>pattern.generated.includes(entity.id)));
+    await sketchCommit(page,()=>page.keyboard.press('Control+z'));
+    await patternNode.click({button:'right'});
+    await sketchCommit(page,()=>page.getByRole('menuitem',{name:'Delete',exact:true}).click());
+    assert.ok(!(await practice()).patterns.some(operation=>operation.id===pattern.id));
+    await sketchCommit(page,()=>page.keyboard.press('Control+z'));
     if(evidence)await page.screenshot({path:join(evidence,'e3-m1-extended-sketch.png')});
     await page.locator('#edit-sketch-exit').click();await sketchSettled(page);
     await page.locator('[data-wb-tree=features]').click();

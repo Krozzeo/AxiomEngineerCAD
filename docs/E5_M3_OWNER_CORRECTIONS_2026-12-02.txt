@@ -1,0 +1,57 @@
+Proximos cambios:
+
+* La operación cancel agregada recientemente estpa mal ubicada y sobre sale de la barra de operaciones, incluso agregando un pequeño scroll a la barra de operaciones que no debería estar. Corrige su tamaño y céntrala verticalmente correctamente en la barra de operaciones
+* En la pestaña Drawing, el area de trabajo (el recuadro blanco) debe ocupar la totalidad de la pestaña, no solamente una parte como esta actualmente
+* En la pestaña Drawing, cuando la parte no tiene sheets, el botón Create new sheet tiene el ícono roto, corrige esto
+* Desde la pestaña Proyect, las partes que tengan sheets creadas, deberían poder desplegarse para ver sus drawings. Desde la tree view se deberían ver como hijos de la parte, y desde el explorador de archivos se deberían poder desplegar de forma similar a como podes desplegar un prefab en el explorador de archivos de Unity 3D. Los drawings tambien deben tener una imagen preview, como las partes.
+* Respecto a la operación Section view: Agrega tambien una preview de la linea de corte previo a colocarla. Quita los botones vertical cut y horizontal cut, esto se debe inferir por la posición relativa del mouse respecto a la pieza. Noté que algunos cortes ralen rotados respecto a como deberían salir, la sección debe respetar la orientación de la pieza. Quita tambien de la operación el Scale numerator y Scale denominator, la escala del corte se heredará en principio de la vista y luego podrá ser modificada manualmente.
+* En la pestaña drawing, al arrastrar una vista, cuando se intenta alinear una vista con otras, una linea punteada auxiliar debe indicar que se está alineando con que
+* Al seleccionar una vista de un corte de sección, ademas de las opciones actuales, debe mostrar en el inspector las siguientes opciones: 
+   - Pon Cut X y Cut Y en una única linea, con el texto Cut position
+   - (toggle [no checkbox]) Show background (ON por defecto) Esto hace que el corte incluya elementos del fondo o solamente la sección del corte transversal
+   - (toggle [no checkbox]) Hactching (ON por defecto) Esto habilita o deshabilita el hactching del corte
+   - (Input de texto) Title (por defecto SECTION) Es el texto que se mostrará en la hoja del Drawing.
+   - (Input de texto) Label (por defecto A, B, C, etc) Es la letra que se mostrará en la hoja del Drawing al lado del titulo (SECTION A). Al cambiar la letra, si esta ya esta ocupada, debería salir un carle avisandote, pero permitirlo si quiere hacerlo de todas maneras. Tambien, si cambias la letra, y el nombre del corte sigue siendo el nombre por defecto (Section A,B,C,etc) entonces actualiza la letra en el nombre tambien
+   - (toggle [no checkbox]) Show scale (Por defecto ON) muestra o no muestra la escala en el Drawing
+   - (Doble input numerico) Section line lenght (define el largo de la linea de corte, desde su origen)
+   - 
+* Al seleccionar una vista de un corte de sección, tambien se selecciona la linea de corte sobre la vista madre. A las lineas de corte, le faltan las flechitas, agregalas. Además, al pasar el mouse por los extremos de la linea, una flecha en el sendito de la linea debería aparecer, y si la cliqueas y arrastras con el mosue puede editar el largo de la linea, esto debe funcionar para ambos extremos, es una forma alternativa y manual de ajustar la linea. De forma similar, si pasas el mouse por encima del punto medio de la linea de corte, una flecha doble debería aparece en el sentido perpendicular a al linea, cliquear ahí y arrastrar permite arrastrar la linea de corte a lo largo de la pieza, la vista de corte solo de actualiza una vez se suelte el click con la linea de corte en su nueva posición.
+* Todos los labels (estoy incluye, por ejemplo, el titulo de una vista de corte de sección, las letras de la linea de corte, el titulo de la vista de detalle, label de la vista de detalle, notas, etc) deben mantener su posición relativa a su componente padre, pero se deben poder clickquear y arrastrar con el mouse para reposicionarlos manualmente
+* En las opciones comunes a todas las vistas: 
+   - Agrega un input en grados Rotation para rotar la vista que va desde -360 a 360
+   - (toggle [no checkbox]) Process interfering solids (OFF por defecto) Esta opción hace que se cree una linea de intersección donde se solapan dos solidos
+   - (Luego de display border, si esta activo) Border type (lista desplegable con distintas lineas, continua, punteada, raya punto, raya raya punto, etc, no pongas textos, usa imagenes o preview de las lineas en cuestión, lista las mas comunes / utilizadas segun las normas iso
+   - Por alguna razon los toggles utilizados no poseen un estado de ON y OFF, y funcionan mas como un botón, quito que los cambies y utilices el clasico toggle switch
+* En el visor de Drawing, cuando se hace zoom out, algunas lineas van desapareciendo y apareciendo, corrige esto
+
+* En la operación Detail, Pon Scale numerator y Scale denominator en una única linea, con el texto Scale
+* En el inspector, al seleccionar una vista de Detail, los iconos de Circle y Rectangle estan rotos, y ademas aparece el texto en el botón que solo debería tener el ícono. corrige esto
+* En el inspector, al seleccionar una vista de Detail, pon Start X y Start Y en una única linea, con el texto Start position, y haz lo mismo para End X y End Y
+* Siguiendo la misma logica que Section view, al seleccionar una vista de Detail, tambien se selecciona el recuadro sobre la vista madre. Este recuadro se puede cliquear y arrastrar con el mouse para redefinir su posición manualmente de forma dinámica, la vista solo se actualiza cuando se define la nueva posición.
+* En el inspector, al seleccionar una vista de Detail, agrega las siguientes opciones:
+* El borde de la vista detalle circle debe ser circular. Las vistas detalles deben colocarse con Display border ON por defecto y el tipo de linea debe ser raya raya punto por defecto. El tipo de linea definido aplica tanto para la vista detalle como para el recuadro del detalle sobre la vista madre.
+* En la pestaña de Drawing, doble click con la ruedita del mouse o F8 centra la camara en el drawing
+* En la operación Smart Dimention, quitale los textos a los botones que debería ntener unicamente íconos
+* En la operación Smart Dimention, cambiale el nombre a Dimensions
+* En la operación Dimention, agrega una preview de la cota a colocar. Además, copia la mecanica de acotado del Sketch, si cliqueo una referencia, y luego cliqueo una segunda referencia, se debe acotar usando ambas referencias, actualmente solo puedo acotar usando una única referencia a la vez (o no descubrí como usar dos). Tambien, debo poder cliquear y arrastrar cotas para reposicionarlas manualmente y la forma de la cota debe actualizarse en tiempo real (no solo cuando suelto la cota). Cuando el valor de la cota se aleja de la posición de la cota, agrega una linea que vaya desde la cota hasta el valor de la cota, para que no quede flotando. Quita los parentesis a los valores de las cotas. 
+* Al seleccionar una cota, agrega las siguientes opciones
+   - Pon X(mm) y Y(mm) en una única linea, con el texto Position
+   - (toggle [no checkbox]) Override value (va inmediatamente debajo del campo Value y permite editar manualmente el valor que muestra la cota en el drawing
+   - Decimal places (permite ingresar la cantidad de decimales que quieres que se muestren en el Drawing)
+   - (Input de texto) Pretext (por defecto vacio) permite agregar un texto que se mostrará a la izquierda del valor de la cota en Drawing
+   - (Input de texto) Postext (por defecto vacio) permite agregar un texto que se mostrará a la derecha del valor de la cota en Drawing
+   - (Lista desplegable) Tolerance (por defecto No tolerance) permite seleecionar el tipo de tolerancia que se quiere mostrar en drawing, investiga los tipos de tolerancia segun las normas ISO, segun la opción que elijas se habilitan uno o dos inputs para ingresar las tolerancias y que se muestren en el Drawing
+   - (toggle [no checkbox]) Arrow in/out (alterna entre usar flechas internas en la cota o flechas externas)
+* Respecto a la operación Note, a medida que vas editando el texto del cambo Text, debería actualizarse la preview del texto en Drawing
+* Respecto a la operación Note, agrega opciones de formateo como negrita, subrayado, cursiva y carateres especiales útiles relacionados a la elaboración de planos
+* Respecto a la operación Note, al abrir la operación, en el campo Text debe figurar lo último que figuraba en la ultima nota colocada
+* Al cliquear y arrastrar una nota, con una linea, la linea debe actualizarse en tiempo real, no ajustarse cunado largas la nota en la nueva posición, además el recuadro de la nota al seleecionarla debe recuarar solamente la nota y no la nota y la linea
+* Al crear una nota con una linea, segun la posición, la linea atravieza la nota, corrige esto
+* Al seleccionar un Hatching (colocado por la operación Hactching o el de una vista de corte, se debe poder desde el inspector editar sus propiedades (como cuando creas el hatching, Line width, angle, spacing, Solid fill, etc)
+* En la operacion Hatching, quitale el ícono al botón Apply
+* En la operación Center Line, quitale el texto a los botones que deberían tener solamente icono
+* Al crear una center line, deberias poder editar el 'overlenght' de sus extremos, tanto numeros positivos (cuanto sobresale) como negativos (cuanto le falta para llegar). Tambien, siguiente la misma logica que las lineas de corte se sección, al pasar el mouse por encima de los extremos de la linea, debería aparecer una flecha doble que peudes cliquear y arrastrar para definir manualmente el largo de ese extremo, así para cada extremo, dos para center linea lineales, cuatro para circulares. Las circulares tienen además una opción en el inspector tipo toggle 'Display as center point' en el cual solamente se muestran como una pequeña cruz sin la linea punteada. 
+* Al crear un center point circular, la linea que se crea es Raya larga, raya corta, etc. Es importante que en el centro del circulo coincidan dos rayas cortas, que la linea nazca del dentro con raya corta y se alargue a los lados así siempre coincide
+* Crea una operación nueva, para colocar referencias para tolerancias geometricas, cuyos modos funcionan de forma similar a las operaciones de solidworks 'Tolerancia geométrica', 'Simbolo de indicación de referencia y 'Dato indicativo', segun el modo elegido se habilitan o ocultan los campos correspondientes. investiga estas operaciones y implementalas en la aplicación
+
+

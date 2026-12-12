@@ -76,7 +76,7 @@ export function extrusionSheet(shape,{feature,profile,frame},value,source){
   const [left,topLow,right,topHigh]=bounds(top),[frontLeft,bottom,frontRight,upper]=bounds(front);
   const width=right-left,depth=upper-bottom;
   check(near(frontLeft,left)&&near(frontRight,right)&&near(depth,feature.data.depthMm)
-    &&top.visible.filter(e=>e.kind==='circle').length===(profile.outer.kind==='circle'?1:0)+profile.holes.length,
+    &&top.visible.filter(e=>e.kind==='circle').length===profile.loops.filter(loop=>loop.kind==='circle').length,
     'UnsupportedCapability','The projected dimensions or circular boundaries could not be verified.');
   const retained=value.native.graph.drawings.find(drawing=>drawing.layout),layout=retained?.layout;
   check(!layout||layout.producerId===feature.id,'LostReference','The saved drawing refers to another extrusion.');

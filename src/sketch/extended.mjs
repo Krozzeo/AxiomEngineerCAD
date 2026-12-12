@@ -122,6 +122,7 @@ function inheritedRelations(data,sources,operationId,instance,mirror,mapPoint,in
  const aligned=Math.abs(axis[1])<1e-7?'same':Math.abs(axis[0])<1e-7?'swap':null;
  return data.constraints.filter(c=>c.refs.every(r=>mapping.has(r.entityId))).flatMap(c=>{
   let type=c.type;
+  if(!independent&&dimensions.includes(type))return [];
   if(['horizontal','vertical'].includes(type)){
    if(!aligned)return [];
    if(aligned==='swap')type=type==='horizontal'?'vertical':'horizontal';
@@ -232,7 +233,7 @@ export function synchronizePatterns(graph,featureId=null,independentId=null){
    const step=patternStep(mode,distribution,spacing,count);
    check((count-1)*sources.length<=MAX_SKETCH_ENTITIES-data.entities.length+pattern.generated.length,'ResourceLimit','The resulting sketch exceeds the document geometry capacity.');
    const sourceIds=new Set(entityIds),sourceRelations=data.constraints.filter(c=>c.refs.every(r=>sourceIds.has(r.entityId)));
-   const signature=createHash('sha256').update(JSON.stringify([count,step,reverse,mode==='circular'?center:[axis.a,axis.b],sources,sourceRelations,pattern.omitted??[],id===independentId])).digest('hex');
+   const signature=createHash('sha256').update(JSON.stringify(['linked-dimensions-v2',count,step,reverse,mode==='circular'?center:[axis.a,axis.b],sources,sourceRelations,pattern.omitted??[],id===independentId])).digest('hex');
    if(signature===pattern.signature)continue;
    const copies=[],inherited=[],omitted=new Set(pattern.omitted??[]),oldRelations=new Set(pattern.inherited??[]);
    for(let i=1;i<count;i++)for(const source of sources){

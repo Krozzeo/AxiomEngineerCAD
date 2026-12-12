@@ -6,6 +6,10 @@
 2. Map each owner request to its module, observable result and smallest meaningful verification. Separate product failures from stale test assumptions. Keep implementation, validated evidence and owner acceptance distinct.
 3. Return compact tool results: outcome, current commit, failing case, relevant excerpt and full report path. Batch independent reads, avoid entire catalogues/logs, and expand only for a concrete question. Approximately 1,000–1,500 tokens is a context target, not a license to omit a required contract.
 
+## Executable selective checks
+
+Use [VERIFICATION.md](VERIFICATION.md) and `npm run verify -- --plan` before choosing validation. The maintained impact map selects existing tests and isolated real-UI scenarios. Read compact reports first; rerun failed focused suites instead of all historical workflows. `npm run verify:history` measures suite cost without inventing token usage. A focused pass is development evidence only; trusted complete delivery gates remain unchanged.
+
 ## Implement and diagnose
 
 - Edit the affected functions and run focused cases plus neighbors. Use one hypothesis and a bounded reproducer for each observed failure. Confirm the reproducer's preconditions, actual status/revision and failure before claiming a fix.
@@ -28,3 +32,5 @@ One delivery per coherent owner-requested batch. Process-only changes do not the
 `PROJECT_STATE.json` is the compact index of reviewed intent, last delivered build, owner status and evidence links. Update it when those facts change. Handoff and implementation reports should link to authoritative records and remove completed items from pending lists. Confirm live CI/release state when needed rather than trusting an old snapshot.
 
 For comparable deliveries, record full acceptance runs, repeated reads/truncated outputs, failure stage, and implementation/diagnosis/validation/publication time separately. Record tokens when available without inventing per-phase usage. Initial targets: 1–3 full acceptances per delivery and a measured reduction in token use; these are objectives, not guaranteed savings. A budget overrun calls for more focused context/diagnosis, never an incomplete delivery or bypassed gate.
+
+Complete native checks run at concurrency2: dozens of simultaneous isolated Wasm kernels exhausted the local host and caused unrelated30-second deadlines, while bounded isolated reproducers passed. This changes scheduling only; every native case and timeout remains enabled. Browser/kernel acceptance should not run concurrently on the same small development machine.

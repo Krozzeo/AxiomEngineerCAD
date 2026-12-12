@@ -1,3 +1,4 @@
+import {waitCurrentViewport,waitViewportFrame} from './browser-support.mjs';
 import {closedProfile} from '../src/extrusion/loops.mjs';
 import assert from 'node:assert/strict';
 import {join} from 'node:path';
@@ -77,22 +78,19 @@ export async function verifyConsolidationProjectUI({context,host,evidence,observ
  await openParameters(p);const expr=p.locator('#parameter-table [data-row-id="'+driver.id+'"] [data-field=expression]');await expr.fill('11 mm');await sketchCommit(p,()=>expr.press('Enter'));const updated=await sketchDocument(p);assert.equal(updated.native.graph.features.find(f=>f.id===pad.id).data.depthMm,11);assert.equal(updated.native.graph.features.find(f=>f.id==='extrusion-plate').data.depthMm,10);
  stage('save and reopen the refined body and existing supports');
  const save=p.waitForResponse(r=>r.url().endsWith('/v1/save'));await p.locator('#save').click();const saved=await save;assert.equal(saved.status(),200,await saved.text());const source=await sketchDocument(p);p.on('dialog',d=>d.accept());await p.close();await host.manager.execute({operationId:crypto.randomUUID(),action:'close',sessionId:session.sessionId,expectedRevision:source.revision,decision:'discard'});session=await open();p=await context.newPage();observe(p);await p.goto(session.editorUrl);await p.locator('body[data-sketch-ready=true]').waitFor();await p.waitForFunction(id=>window.engineerViewport.proof?.scene?.occurrences[0]?.featureId===id,pad.id);assert.deepEqual(await sketchDocument(p),source);assert.equal(await p.evaluate(()=>window.engineerViewport.proof.exact.validity.solids),1);
- stage('download semantic evidence and hide a reference from Model');
+ stage('download semantic evidence and hide a reference from Model');await p.evaluate(()=>{window.engineerDock.openPanel('model');window.engineerDock.openPanel('inspector');});await waitCurrentViewport(p);
  await p.evaluate(async()=>{
   const viewport=window.engineerViewport,face=viewport.entities().find(e=>e.kind==='face'&&e.role==='top');
-  await viewport.selectId(face.id,face.kind);
+  const selected=await viewport.selectId(face.id,face.kind);if(selected?.kind!=='face')throw Error('The exact face selection did not finish.');
  });
- const download=p.waitForEvent('download');await p.locator('#wb-capture').click();
+ try{if(!await p.locator('#wb-selection-details').evaluate(n=>n.open))await p.locator('#wb-selection-details summary').click();}catch(error){await writeFile(join(evidence,'consolidation-inspector-failure.json'),JSON.stringify(await p.evaluate(()=>({selection:window.engineerViewport.selection,owner:window.engineerSelectionOwner?.(),classes:document.body.className,operation:window.engineerOperationFeature,sketch:window.engineerSketch.view(),ancestors:[...function*(n){while(n){yield {tag:n.tagName,id:n.id,hidden:n.hidden,display:getComputedStyle(n).display};n=n.parentElement;}}(document.querySelector('#wb-selection-details'))]})),null,2));throw error;}const download=p.waitForEvent('download');await p.locator('#wb-capture').click();
  const image=await download;assert.match(image.suggestedFilename(),/^cad-face-revision-\d+\.svg$/);
  await image.saveAs(join(evidence,'e2-m1-face.svg'));
  if(gpu){
-  await tab('View');await p.locator('#wb-datums').check();
-  const point=await p.evaluate(()=>{
-   const r=window.engineerViewport.renderer,{matrix}=r.presentedFrame,rect=r.canvas.getBoundingClientRect();
-   return {x:rect.left+(matrix[12]/matrix[15]+1)*rect.width/2,y:rect.top+(1-matrix[13]/matrix[15])*rect.height/2};
-  });
+  await tab('View');await p.locator('#wb-datums').check();await waitViewportFrame(p);
+  const origin=await p.locator('circle[data-reference-id=datum-origin]').first().boundingBox();assert.ok(origin,'The displayed Origin gizmo must be visible');const point={x:origin.x+origin.width/2,y:origin.y+origin.height/2};
   await p.mouse.click(point.x,point.y,{button:'right'});
-  await p.locator('#model-context-menu').getByRole('menuitem',{name:'Hide',exact:true}).click();
+  report.consolidationHidePick=await p.evaluate(()=>({selection:window.engineerViewport.selection,menu:document.querySelector('#model-context-menu').textContent,datums:window.engineerViewport.proof?.scene.datums.map(d=>({id:d.id,visibility:window.engineerVisibility(d.id)}))}));await p.locator('#model-context-menu').getByRole('menuitem',{name:'Hide',exact:true}).click();report.consolidationHiddenDatums=await p.evaluate(()=>window.engineerViewport.proof.scene.datums.map(d=>({id:d.id,visibility:window.engineerVisibility(d.id)})));
   await p.waitForFunction(()=>window.engineerVisibility('datum-origin')==='hide');
  }
  const downstream=p.locator('[data-source-id="'+pad.id+'"]'),downstreamSketch=p.locator('[data-source-id="'+padSketchId+'"]');
@@ -125,11 +123,16 @@ export async function verifyConsolidationProjectUI({context,host,evidence,observ
  assert.equal(await p.getByRole('menuitem',{name:/^(Enable|Disable)$/}).count(),0);
  assert.equal(rejectedPreview,true);
  await p.unroute('**/v1/proof/build',busyOnFirstEdit);
- await p.locator('#feature-operation-preview').uncheck();
- await rolledBack(false);
+ await p.waitForFunction(()=>window.engineerViewport.presentedManifest===window.engineerViewport.proof?.manifestId);
+ let displayBuildRequests=0;const denyDisplayBuild=route=>{displayBuildRequests++;return route.fulfill({status:409,json:{code:'projectBusy',message:'The display toggle must not require another geometry job.'}});};
+ await p.route('**/v1/proof/build',denyDisplayBuild);
+ try{await p.locator('#feature-operation-preview').uncheck();await rolledBack(false);await sketchSettled(p);if(gpu)assert.equal(await p.evaluate(()=>window.engineerViewport.renderer.operationLayers.faceCount),0);
+ await p.locator('#feature-operation-preview').check();await rolledBack(true);await sketchSettled(p);if(gpu)assert.ok(await p.evaluate(()=>window.engineerViewport.renderer.operationLayers.faceCount>0));
+ await p.locator('#feature-operation-preview').uncheck();await rolledBack(false);assert.equal(displayBuildRequests,0,'Preview visibility must be presentation-only');}
+ finally{await p.unroute('**/v1/proof/build',denyDisplayBuild);}
  await p.locator('#feature-operation-done').click();
  await p.waitForFunction(id=>window.engineerViewport.proof?.scene.occurrences[0]?.featureId===id,pad.id);
  assert.deepEqual(await sketchDocument(p),source);
  assert.equal(await downstream.getAttribute('aria-disabled'),null);
- p.on('dialog',d=>d.accept());await p.close();await host.manager.execute({operationId:crypto.randomUUID(),action:'close',sessionId:session.sessionId,expectedRevision:source.revision,decision:'discard'});report.consolidation={passed:true,physicalExternalSnap:gpu,physicalExternalSelection:gpu,menuDismiss:true,radialDrag:true,sourceNavigation:true,depthDraftAndBinding:true,oneSolid:true,undoRedo:true,saveReopen:true};
+ p.on('dialog',d=>d.accept());await p.close();await host.manager.execute({operationId:crypto.randomUUID(),action:'close',sessionId:session.sessionId,expectedRevision:source.revision,decision:'discard'});report.consolidation={passed:true,physicalExternalSnap:gpu,physicalExternalSelection:gpu,menuDismiss:true,radialDrag:true,sourceNavigation:true,depthDraftAndBinding:true,previewVisibilityWithoutKernelBuild:true,oneSolid:true,undoRedo:true,saveReopen:true};
 }

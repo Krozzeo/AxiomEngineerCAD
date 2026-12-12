@@ -1,16 +1,14 @@
 # Axiom Engineer CAD
 
-Local-first, browser-operated parametric mechanical CAD and engineering-documentation product in the Axiom family, designed from the outset for both human users and AI agents.
+Local-first parametric mechanical CAD in the Axiom family.
 
-> **Current candidate: 0.3.5 / E3.M2 feature operations.** See [tools and demo](docs/E3_M2_FEATURE_OPERATIONS.md).
+Current candidate **0.5.1 / E5.M2**: exact section views and cut hatching, detail views, linked/reference dimensions, notes/leaders, centerlines, editable region hatching and view-owned parametric drawing sketches. [Scope and demo guide](docs/E5_M2_DRAWING_ANNOTATIONS.md). Tables, BOM and balloons remain E5.M3. [Owner drawing notes](docs/E5_OWNER_DRAWING_NOTES_2026-11-30.txt).
 
-Start development with `npm run context` and [the compact context](docs/PROJECT_CONTEXT.md). The [workflow](docs/DEVELOPMENT_WORKFLOW.md) selects focused checks during implementation, then complete exact-head acceptance and real installation proof for delivery.
+Last delivered experimental: [0.5.0 / PR31](https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/experimental-pr-31-20baeb48b254ef7de03beb344a207772405c29f5), verified by complete Windows/Linux acceptance and actual public Platform/NVIDIA installation. Main/stable remains0.3.13. The0.5.1 candidate requires its own exact-head acceptance, immutable publication and real public installation before delivery.
 
-## Install milestone builds from Platform
+Install completed builds through Platform → Installations → Add installation → Axiom Engineer CAD → Refresh. Activate the experimental version and Load Demos. The0.5.1 catalog contains only **E5.M2 Sections and Annotations**; existing user projects are preserved.
 
-Every completed review milestone is delivered as an experimental prepared installation. In Platform 0.1.12+, open **Installations → Add installation → Axiom Engineer CAD → Refresh**, select the published experimental build, download/install and activate. Then create an Engineer project. Source PRs and passing tests alone are not installable publications. See [milestone delivery](docs/MILESTONE_DELIVERY.md) for the publication and verification gate.
-
-**Current demo:** **E2.M4 Drawing Reconstruction**. Install and activate the selected build, then use **Load Demos**. Last verified delivery: [0.2.3 / PR18](https://github.com/Krozzeo/AxiomEngineerCAD/releases/tag/experimental-pr-18-7945d5c1bac966b9972d7251ccfa393836344904).
+## Historical implementation notes
 
 The 0.1.8 workbench adds live primitive previews, persistent Snap (hold Ctrl to bypass), atomic relation cleanup, all geometric constraints in Parameter Manager, searchable binding/value controls, repairable conflict/missing-reference lists, intuitive signed dimensions and planar-face sketch supports. New Sketch previews normal/right orientation; Exit Sketch returns selection to its source. Conservative planar geometry witnesses require explicit repair when the supporting face changes. [Technical decisions and compatibility](docs/architecture/ADR-025-SKETCH-INTERACTION-AND-PLANAR-SUPPORT.md).
 

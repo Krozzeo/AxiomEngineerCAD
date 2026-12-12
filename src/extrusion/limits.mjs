@@ -42,7 +42,7 @@ export function operationSpan(data,graph,frame,base,resolve,profile,contact){
   check(Math.abs(den)>1e-8,'InvalidGeometry','The selected limit is parallel to the extrusion direction.');
   const origin=add(geometry.origin,scale(geometry.normal,offset));
   const sample=p=>dot(sub(origin,add(frame.origin,add(scale(frame.u,p[0]),scale(frame.v,p[1])))),geometry.normal)/den;
-  const ranges=[profile.outer,...profile.holes].flatMap(loop=>loop.kind==='circle'?[loop]:loop.kind==='curved'?loop.edges.flatMap(e=>e.type==='arc'?[{kind:'circle',center:e.center,radius:e.radius},{points:[e.a,e.b]}]:[{points:[e.a,e.b]}]):[loop]).flatMap(loop=>{
+  const ranges=profile.loops.flatMap(loop=>loop.kind==='circle'?[loop]:loop.kind==='curved'?loop.edges.flatMap(e=>e.type==='arc'?[{kind:'circle',center:e.center,radius:e.radius},{points:[e.a,e.b]}]:[{points:[e.a,e.b]}]):[loop]).flatMap(loop=>{
    if(loop.kind!=='circle')return loop.points.map(sample);
    const middle=sample(loop.center),radius=loop.radius*Math.hypot(dot(frame.u,geometry.normal),dot(frame.v,geometry.normal))/Math.abs(den);return [middle-radius,middle+radius];
   });
