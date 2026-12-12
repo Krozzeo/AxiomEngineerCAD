@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {AssistantVisual} from '../src/workbench/assistant-visual.mjs';
 import {compactProviderInput} from '../src/workbench/drawing-agent-policy.mjs';
 import {CadAssistant} from '../src/workbench/assistant.mjs';
+import {emptyReferenceBank} from '../src/workbench/reference-bank.mjs';
 
 test('assistant audits a newly composed sheet and retains it after three stalled correction rounds',async()=>{
   const id='drawing-branch',base={native:{graph:{drawings:[]}}},proposals=new Map();
@@ -15,6 +16,7 @@ test('assistant audits a newly composed sheet and retains it after three stalled
       name:first?'compose_sheet':'api_section',arguments:JSON.stringify(first?{drawingId:'drawing'}:{id:'workflows'})}]};
   }};
   const assistant=new CadAssistant({doc,sharedAi});
+  assistant.readReferenceBank=emptyReferenceBank;
   assistant.modelConfig=()=>({model:'scripted',effort:'default',efforts:['default']});
   assistant.accountUsage=async()=>{};
   assistant.invoke=async(_actor,name,inputs)=>{
@@ -69,6 +71,7 @@ test('verified alternate drawing fix supersedes a rejected repair and obsolete r
     return {status:'completed',output:[responses.shift()]};
   }};
   const assistant=new CadAssistant({doc:{commands,value:{revision:0},status:()=>({busy:false})},sharedAi});
+  assistant.readReferenceBank=emptyReferenceBank;
   assistant.modelConfig=()=>({model:'scripted',effort:'default',efforts:['default']});
   assistant.accountUsage=async()=>{};
   assistant.saveHistory=async()=>{};
