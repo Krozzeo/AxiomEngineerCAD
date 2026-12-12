@@ -77,6 +77,7 @@ export async function verifyDrawingAttachmentsUI({context,host,observe,report}){
     await writeFile(path,JSON.stringify(upgrade(blank('Attachment reconstruction'))));
     session=await host.manager.execute({operationId:crypto.randomUUID(),action:'open',productId:entry.productId,path});
     page=await context.newPage();observe(page);await page.goto(session.editorUrl);await waitEditorIdle(page);
+    await page.evaluate(()=>window.engineerDock.set(window.engineerDock.value()));
     await page.locator('#config-menu summary').click();
     await page.getByRole('button',{name:'Config AI assistant',exact:true}).click();
     await page.locator('#ai-config-dialog').getByRole('button',{name:'Reference Bank',exact:true}).click();

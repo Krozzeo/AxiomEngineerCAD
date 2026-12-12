@@ -2,8 +2,8 @@ import {api} from './cad-commands.mjs';
 import {DRAWING_FILES,prepareDrawing,watchDrawingFiles} from './drawing-attachments.mjs';
 
 export function mountReferenceBank(document,node){
-  node.className='reference-bank';
-  node.innerHTML=`<div class="actions"><button data-add type="button">Add drawings</button><input aria-label="Reference drawings" type="file" multiple hidden></div>
+  node.classList.add('reference-bank');
+  node.insertAdjacentHTML('beforeend',`<div class="actions"><button data-add type="button">Add drawings</button><input aria-label="Reference drawings" type="file" multiple hidden></div>
     <p role="status" data-status></p><ul aria-label="Reference drawings" data-list></ul>
     <section data-detail hidden><h3></h3><div class="actions"><button type="button" data-analyze>Analyze with AI</button><button type="button" data-delete>Remove</button></div>
      <label>Part family<select data-family><option value="general">General</option><option value="prismatic">Prismatic</option><option value="turned">Turned</option></select></label>
@@ -11,7 +11,7 @@ export function mountReferenceBank(document,node){
      <label>Reference notes<textarea data-notes rows="10"></textarea></label>
      <details><summary>Drawing preferences</summary><div data-options></div></details>
      <button type="button" data-save>Save notes</button>
-    </section>`;
+    </section>`);
   const $=selector=>node.querySelector(selector),picker=$('input[type=file]'),list=$('[data-list]'),detail=$('[data-detail]'),status=$('[data-status]');
   picker.accept=DRAWING_FILES;
   let bank=null,selected=null,busy=false,epoch=0;
@@ -60,7 +60,9 @@ export function mountReferenceBank(document,node){
       $('[data-family]').value=value.family;$('[data-enabled]').checked=value.enabled;$('[data-notes]').value=value.notes;
       for(const [key,control] of selectors)control.value=String(value.options?.[key]??'');
     }
-    for(const element of node.querySelectorAll('button,select,input,textarea'))element.disabled=busy;
+    for(const element of node.querySelectorAll('button,select,input,textarea')){
+      if(!element.closest('.dock-panel-controls'))element.disabled=busy;
+    }
   }
   async function refresh(reset=false){
     const sequence=++epoch;
